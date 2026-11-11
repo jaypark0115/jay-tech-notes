@@ -82,8 +82,8 @@ NRV DVS 캘리브레이션 구현에 이어, 보정 파라미터를 영상에 �
    - 촬영 조건 검토와 구매·조립부터 어댑터 설계·출력, PC 키보드 원격 조작까지 직접 준비한 과정을 정리했습니다.
 3. [누리호 DVS·CIS 촬영](https://jaypark0115.github.io/jay-tech-notes/pages/dataset/03-launch-dvs-cis-capture.html)
    - 누리호 5차 발사를 DVS 2000 FPS·CIS 100 FPS로 촬영했습니다. 현장 촬영 과정과 직접 제작한 4K·60 FPS 비교 영상을 담았습니다.
-4. 이벤트 카메라·LiDAR·RGB 융합 데이터셋
-   - 발사체 DVS·CIS 현장 촬영에서 얻은 경험을 바탕으로, 팀원으로 참여 중인 주행·동적 장면의 이벤트·LiDAR 거리·RGB 동기화 기록으로 확장할 계획입니다. 이 데이터셋은 스테레오 Depth와 제로샷 위치 추정 기능 개발에 활용할 계획입니다.
+4. [이벤트 카메라 융합 데이터셋 설계](https://jaypark0115.github.io/jay-tech-notes/pages/dataset/04-fusion-dataset-design.html)
+   - 기존 NRV DELTA-SIGMA와 LiDAR에 GNSS·IMU를 결합하는 주행 데이터셋을 설계했습니다. 추가 장비 선정, 프레임 모델링과 부품 주문·CNC 제작, 동기화와 촬영 계획을 정리합니다.
 
 ### 7. 이벤트 비전 스테레오 Depth 카메라 (진행중)
 

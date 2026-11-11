@@ -38,7 +38,7 @@ body.home-page .home-panel h2 { color: var(--home-ink); font-size: 1.05rem; line
 body.home-page .home-panel p { color: var(--home-muted); font-size: 0.88rem; line-height: 1.8; }
 body.home-page .home-panel:hover { transform: none; border-color: #8ccdb8; box-shadow: 0 4px 14px rgb(15 118 110 / 6%); }
 
-/* Small-radius, photo-focused treatment covers all 48 article cards. */
+/* Shared small-radius, photo-focused article cards. */
 body.home-page #top :is(.project-card, .sitemap-card, .competition-card, .latest-post-card) {
   position: relative;
   min-height: 0;
@@ -122,10 +122,22 @@ body.home-page #top .project-thumb.model-preview { object-fit: contain; backgrou
 
 /* Recent posts share the selected card surface and typography. */
 body.home-page .latest-posts > h2 { margin: 0 0 22px; }
-body.home-page .latest-post-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-body.home-page #top .latest-post-card { display: block; padding: 0; }
+body.home-page .latest-posts { position: relative; }
+body.home-page .latest-posts > h2 { padding-right: 150px; }
+body.home-page .latest-post-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: absolute; top: 21px; right: 0; }
+body.home-page .latest-post-controls[hidden] { display: none; }
+body.home-page .latest-post-position { margin-right: 6px; color: var(--home-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+body.home-page .latest-post-controls button { width: 34px; height: 34px; padding: 0; border: 1px solid #cde7dc; border-radius: 4px; background: #fff; color: var(--home-accent); font: inherit; cursor: pointer; }
+body.home-page .latest-post-controls button:hover:not(:disabled) { background: #e2faee; border-color: #75c5ae; }
+body.home-page .latest-post-controls button:disabled { opacity: 0.35; cursor: default; }
+body.home-page .latest-post-grid { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 44px) / 3); gap: 22px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding: 2px 0 14px; scrollbar-width: thin; scrollbar-color: #a0cdbb #eaf6ef; }
+body.home-page .latest-post-grid > .latest-post-card { min-width: 0; scroll-snap-align: start; }
+body.home-page #top .latest-post-card { display: block; padding: 0; border-color: #e5eee9; }
+body.home-page #top a.latest-post-card:hover { border-color: #bad8cb; }
 body.home-page .latest-post-thumb { width: 100%; aspect-ratio: 2 / 1; overflow: hidden; border: 0; background: #f6fbf8; }
 body.home-page .latest-post-thumb > img { width: 100%; height: 100%; object-fit: cover; }
+body.home-page .latest-post-thumb.dataset-rig-preview { background: #f2f4f7; }
+body.home-page .latest-post-thumb.dataset-rig-preview > img { object-fit: contain; }
 body.home-page .latest-post-copy { padding: 16px 18px 18px; background: #fff; }
 body.home-page #top .latest-post-copy h3 { margin: 0 0 8px; padding: 0; border: 0; color: var(--home-ink); font-size: 1rem; font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 body.home-page .latest-post-copy p { margin: 0; color: var(--home-muted); font-size: 0.8125rem; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
@@ -164,6 +176,9 @@ body.home-page .competition-home .competition-collection { gap: 28px; }
 body.home-page #top a:is(.project-card, .sitemap-card, .competition-card, .latest-post-card, .home-panel):focus-visible,
 body.home-page .collection-overview > summary:focus-visible,
 body.home-page .home-page-toc a:focus-visible { outline: 3px solid #0f766e; outline-offset: 4px; }
+body.home-page .latest-post-controls button:focus-visible { outline: 2px solid #4f9483; outline-offset: 3px; }
+body.home-page .latest-post-grid:focus-visible { outline: 1px solid #4f9483; outline-offset: 3px; }
+body.home-page #top .latest-post-card:focus-visible { outline-color: #4f9483; outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) {
   body.home-page #top :is(.project-card, .sitemap-card, .competition-card, .latest-post-card) { transition: none; }
 }
@@ -174,7 +189,7 @@ body.home-page .home-page-toc a:focus-visible { outline: 3px solid #0f766e; outl
   body.home-page .content-wrap { padding-top: 32px; padding-inline: 24px; }
   body.home-page .collection-overview > summary { padding: 14px 16px; font-size: 0.9rem; }
   body.home-page .doc-section + .doc-section { margin-top: 64px; padding-top: 32px; }
-  body.home-page .latest-post-grid { grid-template-columns: 1fr; gap: 16px; }
+  body.home-page .latest-post-grid { grid-auto-columns: 100%; gap: 16px; }
   body.home-page #top .latest-post-card { display: grid; grid-template-columns: 32% minmax(0, 1fr); }
   body.home-page .latest-post-thumb { min-height: 110px; aspect-ratio: auto; }
   body.home-page .latest-post-copy { padding: 12px 14px; }
