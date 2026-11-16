@@ -136,8 +136,10 @@ body.home-page #top .latest-post-card { display: block; padding: 0; border-color
 body.home-page #top a.latest-post-card:hover { border-color: #bad8cb; }
 body.home-page .latest-post-thumb { width: 100%; aspect-ratio: 2 / 1; overflow: hidden; border: 0; background: #f6fbf8; }
 body.home-page .latest-post-thumb > img { width: 100%; height: 100%; object-fit: cover; }
-body.home-page .latest-post-thumb.dataset-rig-preview { background: #f2f4f7; }
-body.home-page .latest-post-thumb.dataset-rig-preview > img { object-fit: contain; }
+/* Crop only the CAD render's blank margins; keep every camera in the preview. */
+body.home-page .dataset-rig-preview { background: #fff; }
+body.home-page .latest-post-thumb.dataset-rig-preview > svg { display: block; width: 100%; height: 100%; }
+body.home-page #top svg.project-thumb.dataset-rig-preview { display: block; }
 body.home-page .latest-post-copy { padding: 16px 18px 18px; background: #fff; }
 body.home-page #top .latest-post-copy h3 { margin: 0 0 8px; padding: 0; border: 0; color: var(--home-ink); font-size: 1rem; font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 body.home-page .latest-post-copy p { margin: 0; color: var(--home-muted); font-size: 0.8125rem; line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }

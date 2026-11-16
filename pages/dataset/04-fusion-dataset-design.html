@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="기존 NRV DELTA-SIGMA DVS·CIS 카메라와 LiDAR에 GNSS·IMU를 결합한 주행 데이터셋 설계. 추가 장비 선정, 프레임 모델링과 CNC 제작, 동기화 및 촬영 계획을 정리합니다." />
+    <meta name="description" content="NRV DELTA-SIGMA DVS·CIS와 LiDAR 기반 주행 데이터셋 설계. IG-2 구매와 전후좌우 최대 8대 카메라 배치, 프레임 제작 및 동기화·촬영 계획을 정리합니다." />
     <title>이벤트 카메라 융합 데이터셋 설계 — Jay Tech Notes</title>
     <link rel="stylesheet" href="../../styles.css" />
     <link rel="stylesheet" href="../../assets/dataset/fusion.css" />
@@ -31,6 +31,7 @@
           <p class="lead">
             누리호 DVS·CIS 촬영을 마친 뒤, 주행 장면의 이벤트와 RGB 영상, 거리, 위치·자세를 함께 기록하는 데이터셋을 설계했습니다.
             기존에 보유한 NRV DELTA-SIGMA의 DVS·CIS와 LiDAR를 활용하고, GNSS·IMU와 프레임 구성 부품은 직접 비교·선정했습니다.
+            GNSS·IMU는 최종적으로 IG-2를 구매했으며, 카메라는 전·후·좌·우에 최대 8대까지 배치하는 구성으로 확장하고 있습니다.
             센서 배치 구상부터 3D 모델링, 추가 장비·부품 주문과 CNC 제작까지 진행한 과정과 이후 동기화·촬영·공개 계획을 정리합니다.
           </p>
 
@@ -79,7 +80,7 @@
             </p>
             <p>
               먼저 진행한 것은 센서 배치를 고정할 프레임과 추가 장비의 선정이다.
-              좌우 카메라와 각 세트의 DVS·CIS를 함께 촬영하고, LiDAR와 위치·자세 기록을 같은 시간 기준으로 대조할 수 있도록 설계했다.
+              전면 스테레오 구성에서 출발해 카메라를 최대 8대까지 배치하고, LiDAR와 IG-2의 위치·자세 기록을 같은 시간 기준으로 대조하는 계획으로 확장했다.
               아래에서는 그 조건을 프레임과 제작 도면으로 구체화한 과정부터 설명한다.
             </p>
           </section>
@@ -87,27 +88,32 @@
           <section class="doc-section searchable-section" id="frame" data-search-title="프레임 3030 3060 알루미늄 프로파일 3D 모델 센서 배치">
             <h3>2. 센서 배치와 프레임 설계</h3>
             <figure class="doc-figure fusion-overview-figure">
-              <a href="../../assets/dataset/fusion/sensor-rig-model.png" target="_blank" rel="noopener noreferrer">
-                <img src="../../assets/dataset/fusion/sensor-rig-model.png" alt="전면 좌우 NRV DELTA-SIGMA 카메라, 중앙 상단 LiDAR, GNSS 안테나와 융합 모듈을 배치한 프레임 3D 모델" width="1075" height="664" loading="lazy" />
+              <a href="../../assets/dataset/fusion/eight-camera-rig.png" target="_blank" rel="noopener noreferrer">
+                <img src="../../assets/dataset/fusion/eight-camera-rig.png" alt="전후좌우 각 2대의 카메라와 중앙 LiDAR, 전면 IG-2 및 듀얼 GNSS 안테나를 배치한 프레임 3D 모델" width="2200" height="1700" loading="lazy" />
               </a>
-              <figcaption>센서 배치와 체결 구조를 함께 검토한 전체 조립 모델. 전면에는 카메라 두 세트를, 중앙 상단에는 LiDAR를 배치했다.</figcaption>
+              <figcaption>최대 8대 카메라 배치를 반영한 최신 조립 모델. 전·후·좌·우에 각 2대씩 배치하고, 중앙 상단에는 LiDAR, 전면에는 IG-2와 GNSS 안테나 2개를 배치했다.</figcaption>
             </figure>
             <p>
               사용할 센서 구성을 정한 뒤에는 실제로 어디에 고정하고 어떻게 연결할지 3D 모델로 구체화했다.
               프로파일 규격과 보강판, 브래킷, 체결 부품도 이 배치에 맞춰 직접 선정했다.
-              프레임은 약 1,100 × 800 mm의 사각 구조로 잡고, 기본 골격은 3030 알루미늄 프로파일로 구성했다.
+              초기 프레임은 약 1,100 × 800 mm의 사각 구조로 잡고, 기본 골격은 3030 알루미늄 프로파일로 구성했다.
               전면 카메라 장착부에는 3060 프로파일을 눕혀 사용했다.
               좌우 카메라를 같은 전면 부재에 고정하면서 장착 위치를 조정할 수 있도록 한 구성이다.
             </p>
             <figure class="doc-figure">
               <a href="../../assets/dataset/fusion/frame-model.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/frame-model.png" alt="전면의 넓은 카메라 장착부와 중앙 LiDAR 지지 기둥, 모서리 보강판을 포함한 프레임 3D 모델" loading="lazy" width="1408" height="827" /></a>
-              <figcaption>카메라 장착부와 LiDAR 지지부를 연결한 프레임 모델. 센서 간 배치를 유지하면서 조립·배선 공간을 확보하도록 구성했다.</figcaption>
+              <figcaption>초기 프레임 모델. 카메라 장착부와 LiDAR 지지부를 연결하고 조립·배선 공간을 검토한 구조를 바탕으로, 현재는 네 방향 카메라 배치에 맞춰 확장했다.</figcaption>
             </figure>
             <dl class="fusion-dimensions" aria-label="프레임 주요 치수">
-              <div><dt>프레임 평면</dt><dd>1,100 × 800 mm</dd></div>
-              <div><dt>전면에서 지지부까지</dt><dd>500 mm</dd></div>
+              <div><dt>현재 프레임 평면</dt><dd>1,400 × 1,200 mm</dd></div>
+              <div><dt>방향별 카메라 쌍 간격</dt><dd>500 mm</dd></div>
               <div><dt>LiDAR 지지 기둥</dt><dd>높이 300 mm</dd></div>
             </dl>
+            <p>
+              카메라 8대의 장착 위치를 확보하기 위해 현재 프레임은 길이 1,400 mm, 폭 1,200 mm로 넓혔다.
+              전·후·좌·우의 각 카메라 쌍은 500 mm 간격으로 배치해 네 방향의 스테레오 구성을 준비하고 있다.
+              센서 배치와 고정부를 함께 모델링하면서 카메라별 시야와 케이블 공간을 검토했다.
+            </p>
             <p>
               LiDAR는 전면 카메라보다 뒤쪽의 높은 위치에 배치했다.
               하부 가로보 두 개 위에 길이 300 mm의 3030 기둥 네 개를 세우고, 위쪽 원형판으로 LiDAR를 받치는 형태다.
@@ -119,7 +125,8 @@
               <figure class="doc-figure"><img src="../../assets/dataset/fusion/frame-side.png" alt="전면 카메라 장착부와 프레임 중간의 LiDAR 지지부를 보여주는 측면 모델" loading="lazy" /><figcaption>측면: 하부 가로보와 기둥, 상부 원형판의 연결.</figcaption></figure>
             </div>
             <p>
-              GNSS 안테나와 G-mouse 수신기는 하부 좌우에, Fusion 모듈 케이스는 전면 중앙에 배치했다.
+              최신 배치에서는 IG-2를 전면 중앙에 두고, GNSS 안테나 2개를 그 양쪽에 800 mm 간격으로 배치했다.
+              LiDAR 동기화용 G-mouse 수신기는 내부 가로보에 따로 고정하도록 구성했다.
               모델에서는 센서 외형만 배치하는 대신 브래킷과 체결 부품까지 넣어 조립 순서와 장착 공간을 함께 검토했다.
               센서를 하나 옮기면 케이블 경로와 주변 부품의 공간도 달라지기 때문에, 개별 거치대가 아니라 전체 조립 상태에서 구성을 확인했다.
             </p>
@@ -135,13 +142,13 @@
             <h3>3. 부품 주문과 CNC 제작</h3>
             <p>
               전체 조립 모델에서 프로파일, 보강판, 브래킷과 체결 부품을 구분해 주문 구성을 정리했다.
-              DVS·CIS와 LiDAR는 기존 장비를 사용하고, 새로 선정한 GNSS·IMU와 추가 구성품, 프레임 부품을 주문했다.
+              DVS·CIS와 LiDAR는 기존 장비를 사용하고, 최종 선정한 IG-2와 추가 구성품, 프레임 부품을 구매했다.
               LiDAR 원형 장착판은 별도 CNC 가공으로 제작했다.
               표준 부품으로 구성할 수 있는 골격과 센서 장착에 맞춰 제작해야 하는 부품을 나눠 진행한 것이다.
             </p>
             <figure class="doc-figure">
               <a href="../../assets/dataset/fusion/rig-components.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/rig-components.png" alt="전체 조립 모델 옆에 프로파일, 보강판, 브래킷, 볼트와 센서를 분리해 배열한 구성도" loading="lazy" width="1311" height="770" /></a>
-              <figcaption>전체 조립 형상과 구성 부품을 나누어 정리한 모델. 주문할 표준 부품과 별도 제작 부품을 구분했다.</figcaption>
+              <figcaption>초기 제작 단계에서 전체 조립 형상과 구성 부품을 나누어 정리한 모델. 주문할 표준 부품과 별도 제작 부품을 구분했다.</figcaption>
             </figure>
             <p>
               원형판은 알루미늄 6061-T6, 지름 140 mm, 기본 두께 12 mm로 설계했다.
@@ -161,42 +168,45 @@
             </p>
           </section>
 
-          <section class="doc-section searchable-section" id="sensors" data-search-title="NRV DELTA-SIGMA 빔스플리터 DVS CIS VLP-32C Fusion 센서 사양">
+          <section class="doc-section searchable-section" id="sensors" data-search-title="NRV DELTA-SIGMA 빔스플리터 DVS CIS VLP-32C IG-2 8대 센서 사양">
             <h3>4. 카메라와 거리·위치 센서 구성</h3>
-            <h4>NRV DELTA-SIGMA 두 세트로 구성한 스테레오</h4>
+            <h4>NRV DELTA-SIGMA와 최대 8대 카메라 배치</h4>
             <p>
-              전면 좌우에는 기존 보유 장비인 NRV DELTA-SIGMA를 한 세트씩 배치했다.
+              처음에는 기존 보유 장비인 NRV DELTA-SIGMA를 전면 좌우에 한 세트씩 배치하는 구성으로 시작했다.
               NRV DELTA-SIGMA는 빔스플리터로 들어온 빛을 나누어 DVS와 CIS가 같은 장면을 바라보도록 설계된 결합 카메라다.
               DVS는 밝기 변화에 따른 이벤트를 기록하고, CIS는 일반 영상을 기록한다.
-              한쪽 카메라 안에서 이벤트와 영상을 함께 얻고, 좌우 두 세트 사이에서는 스테레오 관측을 할 수 있는 구성이다.
+              한 세트 안에서 이벤트와 영상을 함께 얻고, 두 세트 사이에서는 스테레오 관측을 할 수 있다.
+              현재는 전면뿐 아니라 후면과 양 측면에도 카메라 쌍을 배치할 수 있도록 최대 8대 구성으로 확장하고 있다.
             </p>
             <p>
               여기서는 두 관계를 구분해 설계했다.
-              한 세트 안의 DVS·CIS는 같은 관측 장면의 표현을 비교하는 관계이고, 좌우 카메라는 서로 다른 위치에서 본 장면으로 깊이를 구하는 관계다.
-              따라서 카메라를 단순히 두 대 놓는 것에 그치지 않고, 각 세트의 DVS·CIS 대응과 좌우 카메라 사이의 보정을 함께 준비하도록 했다.
+              한 세트 안의 DVS·CIS는 같은 관측 장면의 표현을 비교하는 관계이고, 방향별 카메라 쌍은 서로 다른 위치에서 본 장면으로 깊이를 구하는 관계다.
+              각 세트의 DVS·CIS 대응과 방향별 스테레오 보정, 전체 카메라와 LiDAR 사이의 외부 보정을 함께 준비하도록 했다.
               이전 캘리브레이션·Rectify 구현에서 다뤘던 렌즈 왜곡 보정과 영상 정렬을 실제 데이터셋 구성으로 이어가는 부분이다.
             </p>
             <h4>거리와 이동을 함께 남기는 구성</h4>
             <p>
               거리 센서는 기존에 보유한 Velodyne VLP-32C를 활용했다. 32채널 LiDAR의 포인트 클라우드를 카메라 영상과 함께 기록해,
               영상에서 보이는 도로와 주변 구조물의 거리를 대조할 수 있도록 했다.
-              차량의 위치와 자세는 simpleRTK3B Fusion에 내장된 GNSS·IMU 융합 기능을 사용하기로 결정했다.
+              차량의 위치와 자세는 구매한 IG-2-IMX-6-DK의 GNSS·IMU 융합 기능으로 기록하는 구성으로 변경했다.
               영상의 변화뿐 아니라 그 순간 촬영 장치가 어디에 있었고 어떻게 움직였는지도 기록하기 위한 선택이다.
             </p>
             <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="센서 구성표, 좁은 화면에서는 좌우 스크롤">
               <table class="diagnostic-table">
-                <caption>기존 보유 장비와 새로 선정한 GNSS·IMU의 주요 사양 및 수집 설정</caption>
+                <caption>기존 보유 장비와 구매한 IG-2의 주요 사양 및 수집 계획</caption>
                 <thead><tr><th scope="col">구성</th><th scope="col">선정 사양·설정</th><th scope="col">데이터셋에서의 역할</th></tr></thead>
                 <tbody>
-                  <tr><th scope="row">NRV DELTA-SIGMA · DVS</th><td>좌우 각 960 × 720 · 2,200 FPS</td><td>기존 보유 · 빠른 움직임과 밝기 변화 기록</td></tr>
-                  <tr><th scope="row">NRV DELTA-SIGMA · CIS</th><td>좌우 각 1920 × 1440 · 100 FPS</td><td>기존 보유 · 같은 장면의 일반 RGB 영상 기록</td></tr>
+                  <tr><th scope="row">NRV DELTA-SIGMA · DVS</th><td>센서당 960 × 720 · 2,200 FPS</td><td>기존 보유 · 빠른 움직임과 밝기 변화 기록</td></tr>
+                  <tr><th scope="row">NRV DELTA-SIGMA · CIS</th><td>센서당 1920 × 1440 · 100 FPS</td><td>기존 보유 · 같은 장면의 일반 RGB 영상 기록</td></tr>
+                  <tr><th scope="row">카메라 확장 배치</th><td>최대 8대 · 전후좌우 각 2대<br />방향별 쌍 간격 500 mm</td><td>네 방향 스테레오 관측을 위한 장착 구성</td></tr>
                   <tr><th scope="row">VLP-32C LiDAR</th><td>32채널 · 20 Hz 설정<br />최대 거리 200 m · 대표 거리 정확도 ±3 cm</td><td>기존 보유 · 도로와 주변 구조물의 3차원 거리 정보</td></tr>
-                  <tr><th scope="row">simpleRTK3B Fusion / UM981</th><td>GNSS·INS 융합 출력 최대 50 Hz<br />RTK 수평 정확도 0.8 cm + 1 ppm RMS</td><td>위치·자세 기록과 PPS 시각 기준</td></tr>
-                  <tr><th scope="row">Fusion 내장 IMU</th><td>원시 IMU 100 Hz<br />융합 자세 사양: Roll·Pitch 0.2°, Heading 0.3°</td><td>가속도·각속도와 융합 자세를 함께 보존</td></tr>
+                  <tr><th scope="row"><a href="https://inertialsense.com/product/ig-2-imx-6-dk/" target="_blank" rel="noopener noreferrer">IG-2-IMX-6-DK</a></th><td>듀얼 GNSS · cm급 RTK · PPS 출력<br />INS 출력 최대 500 Hz</td><td>구매 완료 · 위치·자세 기록과 카메라 동기화 기준</td></tr>
+                  <tr><th scope="row">IG-2의 IMX-6 IMU</th><td>IMU 출력 사양 2·4·8 kHz<br />동적 Roll·Pitch 사양 0.03° RMS</td><td>가속도·각속도와 융합 자세를 함께 보존</td></tr>
                 </tbody>
               </table>
             </div>
             <p>
+              실제 수집 주기는 카메라·LiDAR와 함께 기록할 때의 전송량과 저장 성능에 맞춰 설정할 계획이다.
               센서마다 기록 주기가 다른 것도 구성에 반영했다.
               LiDAR의 한 스캔과 카메라의 한 프레임, IMU의 한 샘플을 같은 번호로 묶는 대신,
               각 데이터의 시각을 남기고 필요한 시점의 데이터를 찾아 대응시키는 방식으로 정리할 계획이다.
@@ -221,7 +231,7 @@
             <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="GNSS IMU 후보 비교표, 좁은 화면에서는 좌우 스크롤">
               <table class="diagnostic-table">
                 <caption>GNSS·IMU 후보별 주요 비교 항목</caption>
-                <thead><tr><th scope="col">비교 항목</th><th scope="col">simpleRTK3B Fusion · 선정</th><th scope="col">IG-2 · IMX-6</th></tr></thead>
+                <thead><tr><th scope="col">비교 항목</th><th scope="col">simpleRTK3B Fusion · 초기 후보</th><th scope="col">IG-2 · IMX-6 · 최종 구매</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">검토 예산</th><td>€485 · 약 82만원</td><td>$1,150 · 약 173만원</td></tr>
                   <tr><th scope="row">RTK 측위</th><td>cm급</td><td>cm급</td></tr>
@@ -232,10 +242,9 @@
               </table>
             </div>
             <p>
-              이번 수집은 차량이 이동하는 조건이고, IMU 100 Hz와 융합 출력 50 Hz를 사용하는 구성을 잡았다.
-              더 높은 출력률과 정지 상태의 방위각을 제공하는 후보도 있었지만,
-              첫 수집 장치를 구성하는 데 필요한 기능과 비용을 함께 고려해 Fusion을 선택했다.
-              단일 안테나 구성을 사용하므로 출발 후 주행 정렬과 위치·자세 출력 상태를 확인하는 절차도 촬영 준비에 포함했다.
+              초기에는 비용을 고려해 Fusion을 검토했지만, 최종적으로 IG-2-IMX-6-DK를 구매했다.
+              듀얼 GNSS 안테나로 정지 상태에서도 방위각을 구할 수 있고, 더 높은 IMU·INS 출력률을 활용할 수 있는 구성이다.
+              카메라 배치를 최대 8대까지 넓히는 계획에 맞춰, 여러 방향의 영상에 위치·자세와 원시 관성 데이터를 함께 대응시키도록 준비하고 있다.
             </p>
             <p>
               GNSS와 IMU는 서로 다른 정보를 제공한다. GNSS는 위성을 기준으로 위치를 얻고,
@@ -251,7 +260,8 @@
               센서를 한 프레임에 올려도 서로 다른 순간을 기록하면 움직이는 장면을 정확히 대응시키기 어렵다.
               그래서 기구 설계와 함께 각 센서에 시간을 전달하는 연결도도 정리했다.
               G-mouse GNSS는 UTC 시각 정보와 PPS를 LiDAR에 제공하고,
-              Fusion의 PPS는 함수발생기로 보내 좌우 카메라의 외부 트리거 기준으로 사용하는 구성이다.
+              IG-2의 PPS는 함수발생기로 보내 카메라의 외부 트리거 기준으로 사용하는 구성이다.
+              카메라가 최대 8대까지 늘어나는 배치에 맞춰 트리거 배선과 분배도 함께 준비한다.
             </p>
             <figure class="fusion-sync" aria-labelledby="fusion-sync-caption">
               <div class="fusion-sync-lane">
@@ -267,18 +277,18 @@
               <div class="fusion-sync-lane">
                 <h4>카메라 촬영 기준</h4>
                 <div class="fusion-sync-path">
-                  <div class="fusion-sync-node"><strong>Fusion의 PPS</strong><span>매초의 경계 전달</span></div>
+                  <div class="fusion-sync-node"><strong>IG-2의 PPS</strong><span>매초의 경계 전달</span></div>
                   <span class="fusion-sync-arrow" aria-hidden="true">→</span>
                   <div class="fusion-sync-node"><strong>함수발생기</strong><span>촬영 주기별 트리거 생성</span></div>
                   <span class="fusion-sync-arrow" aria-hidden="true">→</span>
-                  <div class="fusion-sync-node fusion-sync-branches"><div><strong>좌우 CIS</strong><span>100 Hz 트리거</span></div><div><strong>좌우 DVS</strong><span>2,200 Hz 트리거</span></div></div>
+                  <div class="fusion-sync-node fusion-sync-branches"><div><strong>CIS</strong><span>100 Hz 트리거</span></div><div><strong>DVS</strong><span>2,200 Hz 트리거</span></div></div>
                 </div>
-                <p class="fusion-sync-note">좌우 DVS·CIS의 영상과 시각 정보는 기록 PC에 저장한다.</p>
+                <p class="fusion-sync-note">최대 8대 배치에 맞춰 트리거를 분배하고, 카메라별 영상과 시각 정보는 기록 PC에 저장하는 계획이다.</p>
               </div>
               <div class="fusion-sync-lane">
                 <h4>위치·운동 정보</h4>
                 <div class="fusion-sync-path">
-                  <div class="fusion-sync-node"><strong>Fusion GNSS·IMU</strong><span>측위 · 관성 측정</span></div>
+                  <div class="fusion-sync-node"><strong>IG-2 GNSS·IMU</strong><span>측위 · 관성 측정</span></div>
                   <span class="fusion-sync-arrow" aria-hidden="true">→</span>
                   <div class="fusion-sync-node"><strong>융합 결과 + 원시 IMU</strong><span>위치·자세 / 가속도·각속도</span></div>
                   <span class="fusion-sync-arrow" aria-hidden="true">→</span>
@@ -291,7 +301,7 @@
             <p>
               PPS는 매초의 경계를 알려 주는 펄스이고, UTC 정보는 그 경계가 어느 시각인지 알려 준다.
               함수발생기는 이 초 경계를 기준으로 CIS용 100회, DVS용 2,200회의 트리거를 만드는 역할로 잡았다.
-              같은 종류의 좌우 센서에는 같은 트리거 기준을 전달해 스테레오 쌍의 촬영 시점을 맞추고,
+              같은 종류의 센서에는 같은 트리거 기준을 전달해 방향별 스테레오 쌍의 촬영 시점을 맞추고,
               서로 다른 속도로 기록되는 DVS와 CIS는 시간 정보로 대응시키도록 했다.
             </p>
             <p>
@@ -305,7 +315,7 @@
               공간 보정은 어느 센서의 점을 다른 센서 좌표에서 어디에 놓을지 정하는 작업이고,
               시간 정렬은 그 점과 어느 순간의 영상을 비교할지 정하는 작업이다.
               주행 장면에서는 차량이 계속 움직이므로 두 기준을 함께 준비해야 한다.
-              카메라 내부 보정과 좌우 정렬, 카메라·LiDAR 사이의 외부 보정,
+              카메라 내부 보정과 방향별 스테레오 정렬, 카메라·LiDAR 사이의 외부 보정,
               GNSS 안테나와 IMU·카메라 사이의 장착 위치를 정리해 수집 데이터와 함께 관리하려 한다.
             </p>
             <p>
@@ -323,7 +333,7 @@
               현재까지 센서 구성과 프레임 설계를 정하고, 부품 주문과 CNC 제작을 진행했다.
               다음 단계는 부품과 통신을 점검한 뒤 프레임·센서를 가조립하고, 전원과 저장 성능을 확인하는 것이다.
               이후 보정과 동기화를 마치고 짧은 시험 촬영을 거쳐 차량 고정부와 루프랙 구성을 확정할 계획이다.
-              고속 카메라 두 세트에 LiDAR까지 연결되는 만큼, 이전 장시간 녹화 실험에서 확인했던 지속 쓰기 속도와 저장 용량도 전체 센서를 켠 상태에서 다시 점검한다.
+              카메라를 최대 8대까지 배치하고 LiDAR와 IG-2도 함께 기록할 계획이므로, 이전 장시간 녹화 실험에서 확인했던 지속 쓰기 속도와 저장 용량도 전체 센서를 켠 상태에서 다시 점검한다.
             </p>
             <p>
               촬영 장면은 단순히 주행 시간을 늘리는 방식보다 센서의 특성이 드러나는 조건으로 나누었다.
