@@ -80,7 +80,7 @@
             </p>
             <p>
               먼저 진행한 것은 센서 배치를 고정할 프레임과 추가 장비의 선정이다.
-              전면 스테레오 구성에서 출발해 카메라를 최대 8대까지 배치하고, LiDAR와 IG-2의 위치·자세 기록을 같은 시간 기준으로 대조하는 계획으로 확장했다.
+              전·후·좌·우에 카메라를 최대 8대까지 배치하고, LiDAR와 IG-2의 위치·자세 기록을 같은 시간 기준으로 대조하도록 설계했다.
               아래에서는 그 조건을 프레임과 제작 도면으로 구체화한 과정부터 설명한다.
             </p>
           </section>
@@ -96,36 +96,36 @@
             <p>
               사용할 센서 구성을 정한 뒤에는 실제로 어디에 고정하고 어떻게 연결할지 3D 모델로 구체화했다.
               프로파일 규격과 보강판, 브래킷, 체결 부품도 이 배치에 맞춰 직접 선정했다.
-              초기 프레임은 약 1,100 × 800 mm의 사각 구조로 잡고, 기본 골격은 3030 알루미늄 프로파일로 구성했다.
-              전면 카메라 장착부에는 3060 프로파일을 눕혀 사용했다.
-              좌우 카메라를 같은 전면 부재에 고정하면서 장착 위치를 조정할 수 있도록 한 구성이다.
+              프레임 외곽은 길이 1,400 mm, 폭 1,200 mm이며, 네 변 모두 3060 알루미늄 프로파일을 눕혀 상면 폭 60 mm, 높이 30 mm로 구성했다.
+              전·후면에는 길이 1,200 mm 부재를, 그 사이의 좌우 측면에는 길이 1,280 mm 부재를 사용했다.
+              각 변의 카메라를 프로파일 홈에 고정해 장착 위치를 조정할 수 있도록 했다.
             </p>
             <figure class="doc-figure">
-              <a href="../../assets/dataset/fusion/frame-model.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/frame-model.png" alt="전면의 넓은 카메라 장착부와 중앙 LiDAR 지지 기둥, 모서리 보강판을 포함한 프레임 3D 모델" loading="lazy" width="1408" height="827" /></a>
-              <figcaption>초기 프레임 모델. 카메라 장착부와 LiDAR 지지부를 연결하고 조립·배선 공간을 검토한 구조를 바탕으로, 현재는 네 방향 카메라 배치에 맞춰 확장했다.</figcaption>
+              <a href="../../assets/dataset/fusion/frame-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/frame-eight-camera.png" alt="3060 외곽 프레임과 3030 가로보·기둥, 원형 장착판 및 보강판으로 구성한 1400×1200 mm 프레임 모델" loading="lazy" width="2200" height="1700" /></a>
+              <figcaption>카메라 8대의 장착 공간을 확보한 프레임 모델. 외곽 네 변은 3060 프로파일, 내부 가로보와 LiDAR 지지 기둥은 3030 프로파일로 구성했다.</figcaption>
             </figure>
             <dl class="fusion-dimensions" aria-label="프레임 주요 치수">
-              <div><dt>현재 프레임 평면</dt><dd>1,400 × 1,200 mm</dd></div>
+              <div><dt>프레임 외곽 · 길이 × 폭</dt><dd>1,400 × 1,200 mm</dd></div>
               <div><dt>방향별 카메라 쌍 간격</dt><dd>500 mm</dd></div>
               <div><dt>LiDAR 지지 기둥</dt><dd>높이 300 mm</dd></div>
             </dl>
             <p>
-              카메라 8대의 장착 위치를 확보하기 위해 현재 프레임은 길이 1,400 mm, 폭 1,200 mm로 넓혔다.
               전·후·좌·우의 각 카메라 쌍은 500 mm 간격으로 배치해 네 방향의 스테레오 구성을 준비하고 있다.
               센서 배치와 고정부를 함께 모델링하면서 카메라별 시야와 케이블 공간을 검토했다.
+              카메라 고정부는 아래 받침과 위 누름대로 나누어 8세트를 배치하고, 프로파일 홈을 이용해 체결하도록 구성했다.
             </p>
             <p>
-              LiDAR는 전면 카메라보다 뒤쪽의 높은 위치에 배치했다.
-              하부 가로보 두 개 위에 길이 300 mm의 3030 기둥 네 개를 세우고, 위쪽 원형판으로 LiDAR를 받치는 형태다.
+              LiDAR는 프레임 평면의 중앙 상단에 배치했다.
+              길이 1,080 mm의 3030 가로보 2개 위에 길이 300 mm의 3030 기둥 4개를 세우고, 위쪽 원형판으로 LiDAR를 받치는 형태다.
               기둥 하나에만 하중을 집중시키지 않도록 지지점을 나누고, 기둥 하부에는 직각 브래킷을 추가했다.
-              프레임 모서리도 위아래 보강판으로 연결해 조립 구조를 잡았다.
+              외곽 모서리에는 HPTLD6 보강판 8장, 내부 연결부에는 HPTLS6 보강판 16장을 배치해 위아래로 연결했다.
             </p>
             <div class="fusion-view-grid">
-              <figure class="doc-figure"><img src="../../assets/dataset/fusion/frame-front.png" alt="네 개의 기둥과 원형판으로 구성한 LiDAR 지지부 정면 모델" loading="lazy" /><figcaption>정면: 카메라 장착부 위로 올라온 LiDAR 지지 구조.</figcaption></figure>
-              <figure class="doc-figure"><img src="../../assets/dataset/fusion/frame-side.png" alt="전면 카메라 장착부와 프레임 중간의 LiDAR 지지부를 보여주는 측면 모델" loading="lazy" /><figcaption>측면: 하부 가로보와 기둥, 상부 원형판의 연결.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../assets/dataset/fusion/rig-front-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/rig-front-eight-camera.png" alt="카메라와 듀얼 GNSS 안테나, 중앙 LiDAR 지지부 및 하부 루프랙 연결을 보여주는 정면 모델" loading="lazy" width="2200" height="1000" /></a><figcaption>정면: 카메라·안테나의 높이와 중앙 LiDAR 지지부, 하부 루프랙 연결 구조.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../assets/dataset/fusion/rig-top-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/rig-top-eight-camera.png" alt="네 방향 카메라 8대, 중앙 LiDAR, 전면 IG-2와 GNSS 안테나 2개의 위치를 보여주는 평면 모델" loading="lazy" width="2000" height="1700" /></a><figcaption>평면: 전·후·좌·우의 카메라 쌍과 중앙 LiDAR, 전면 IG-2 및 듀얼 안테나 배치.</figcaption></figure>
             </div>
             <p>
-              최신 배치에서는 IG-2를 전면 중앙에 두고, GNSS 안테나 2개를 그 양쪽에 800 mm 간격으로 배치했다.
+              IG-2를 전면 중앙에 두고, GNSS 안테나 2개를 그 양쪽에 800 mm 간격으로 배치했다.
               LiDAR 동기화용 G-mouse 수신기는 내부 가로보에 따로 고정하도록 구성했다.
               모델에서는 센서 외형만 배치하는 대신 브래킷과 체결 부품까지 넣어 조립 순서와 장착 공간을 함께 검토했다.
               센서를 하나 옮기면 케이블 경로와 주변 부품의 공간도 달라지기 때문에, 개별 거치대가 아니라 전체 조립 상태에서 구성을 확인했다.
@@ -138,7 +138,7 @@
             </p>
           </section>
 
-          <section class="doc-section searchable-section" id="fabrication" data-search-title="부품 주문 CNC 제작 LiDAR 원형판 6061-T6 도면 STEP">
+          <section class="doc-section searchable-section" id="fabrication" data-search-title="부품 주문 CNC 제작 LiDAR 원형판 M01-R10 도면 STEP">
             <h3>3. 부품 주문과 CNC 제작</h3>
             <p>
               전체 조립 모델에서 프로파일, 보강판, 브래킷과 체결 부품을 구분해 주문 구성을 정리했다.
@@ -147,21 +147,24 @@
               표준 부품으로 구성할 수 있는 골격과 센서 장착에 맞춰 제작해야 하는 부품을 나눠 진행한 것이다.
             </p>
             <figure class="doc-figure">
-              <a href="../../assets/dataset/fusion/rig-components.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/rig-components.png" alt="전체 조립 모델 옆에 프로파일, 보강판, 브래킷, 볼트와 센서를 분리해 배열한 구성도" loading="lazy" width="1311" height="770" /></a>
-              <figcaption>초기 제작 단계에서 전체 조립 형상과 구성 부품을 나누어 정리한 모델. 주문할 표준 부품과 별도 제작 부품을 구분했다.</figcaption>
+              <a href="../../assets/dataset/fusion/rig-components-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/rig-components-eight-camera.png" alt="카메라 8대와 IG-2, 듀얼 GNSS 안테나, LiDAR 및 루프랙을 포함한 조립 모델과 프로파일·보강판·고정부·체결 부품 배열" loading="lazy" width="2700" height="1700" /></a>
+              <figcaption>카메라 8대·IG-2 구성의 조립 모델과 부품 배열. 루프랙 연결부까지 포함해 표준 부품, 센서별 출력 고정부와 CNC 원형판을 구분했다.</figcaption>
             </figure>
             <p>
-              원형판은 알루미늄 6061-T6, 지름 140 mm, 기본 두께 12 mm로 설계했다.
+              원형판은 지름 140 mm, 기본 두께 12 mm이며, 위치 결정용 돌기를 포함한 전체 높이는 15.5 mm로 설계했다.
+              고정 볼트용 구멍 4곳은 지름 9 mm 관통 구멍에 지름 18 mm, 깊이 9 mm의 평바닥 자리파기를 조합했다.
+              원형 돌기와 장원형 돌기는 원판과 일체로 가공하고, 두 돌기의 중심 간격은 88.90 mm로 지정했다.
               가공에 필요한 치수도면과 가공조건서, STEP 파일을 준비한 뒤 제작을 진행했다.
               도면에는 외형뿐 아니라 체결부 형상, 표면 처리와 버 제거, 치수 공차, 장착 기준면 조건도 함께 적었다.
               3D 형상을 전달하는 것과 실제 가공 조건을 전달하는 것이 서로 다른 작업임을 생각하며 자료를 구성했다.
             </p>
             <figure class="doc-figure">
-              <a href="../../assets/dataset/fusion/lidar-mount-drawing.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/lidar-mount-drawing.png" alt="지름 140 mm와 기본 두께 12 mm, 알루미늄 6061-T6 재질 및 공차를 기입한 LiDAR 원형 장착판 CNC 도면" loading="lazy" width="1700" height="1202" /></a>
+              <a href="../../assets/dataset/fusion/lidar-mount-drawing-r10.png" target="_blank" rel="noopener noreferrer"><img src="../../assets/dataset/fusion/lidar-mount-drawing-r10.png" alt="외경 140 mm, 기본 두께 12 mm, 돌기 포함 높이 15.5 mm와 가공 공차·버 제거 조건을 지정한 M01-R10 C 원형판 도면" loading="lazy" width="1700" height="1202" /></a>
               <figcaption>준비한 제작 도면 중 하나인 LiDAR 원형 장착판 도면. 형상은 STEP 파일로, 치수와 가공 요구사항은 도면으로 전달했다.</figcaption>
             </figure>
             <p>
               특히 센서가 닿는 면과 하부 지지면의 관계를 명확하게 적는 데 신경 썼다.
+              상면 A의 평면도는 0.05 mm, 하면의 A 기준 평행도도 0.05 mm로 지정했다.
               평면도는 한 면이 얼마나 평평해야 하는지, 평행도는 기준면과 다른 면의 방향 관계를 지정하는 조건이다.
               장착면을 단순히 외형의 일부로 두지 않고 조립 기준으로 정리하면서,
               센서 배치 구상을 제작자가 사용할 수 있는 도면으로 바꾸는 과정을 진행했다.
@@ -172,11 +175,11 @@
             <h3>4. 카메라와 거리·위치 센서 구성</h3>
             <h4>NRV DELTA-SIGMA와 최대 8대 카메라 배치</h4>
             <p>
-              처음에는 기존 보유 장비인 NRV DELTA-SIGMA를 전면 좌우에 한 세트씩 배치하는 구성으로 시작했다.
+              기존 보유 장비인 NRV DELTA-SIGMA를 활용하고, 프레임의 네 방향에 카메라를 각 2대씩 배치하는 구성으로 준비하고 있다.
               NRV DELTA-SIGMA는 빔스플리터로 들어온 빛을 나누어 DVS와 CIS가 같은 장면을 바라보도록 설계된 결합 카메라다.
               DVS는 밝기 변화에 따른 이벤트를 기록하고, CIS는 일반 영상을 기록한다.
               한 세트 안에서 이벤트와 영상을 함께 얻고, 두 세트 사이에서는 스테레오 관측을 할 수 있다.
-              현재는 전면뿐 아니라 후면과 양 측면에도 카메라 쌍을 배치할 수 있도록 최대 8대 구성으로 확장하고 있다.
+              전면과 후면, 양 측면의 스테레오 쌍을 함께 사용하도록 최대 8대의 장착 위치와 센서 간 보정 구성을 정했다.
             </p>
             <p>
               여기서는 두 관계를 구분해 설계했다.
@@ -231,7 +234,7 @@
             <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="GNSS IMU 후보 비교표, 좁은 화면에서는 좌우 스크롤">
               <table class="diagnostic-table">
                 <caption>GNSS·IMU 후보별 주요 비교 항목</caption>
-                <thead><tr><th scope="col">비교 항목</th><th scope="col">simpleRTK3B Fusion · 초기 후보</th><th scope="col">IG-2 · IMX-6 · 최종 구매</th></tr></thead>
+                <thead><tr><th scope="col">비교 항목</th><th scope="col">simpleRTK3B Fusion · 비교 후보</th><th scope="col">IG-2 · IMX-6 · 최종 구매</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">검토 예산</th><td>€485 · 약 82만원</td><td>$1,150 · 약 173만원</td></tr>
                   <tr><th scope="row">RTK 측위</th><td>cm급</td><td>cm급</td></tr>
@@ -242,7 +245,7 @@
               </table>
             </div>
             <p>
-              초기에는 비용을 고려해 Fusion을 검토했지만, 최종적으로 IG-2-IMX-6-DK를 구매했다.
+              출력률과 자세 사양, 안테나 구성을 비교해 최종적으로 IG-2-IMX-6-DK를 구매했다.
               듀얼 GNSS 안테나로 정지 상태에서도 방위각을 구할 수 있고, 더 높은 IMU·INS 출력률을 활용할 수 있는 구성이다.
               카메라 배치를 최대 8대까지 넓히는 계획에 맞춰, 여러 방향의 영상에 위치·자세와 원시 관성 데이터를 함께 대응시키도록 준비하고 있다.
             </p>
@@ -332,7 +335,7 @@
             <p>
               현재까지 센서 구성과 프레임 설계를 정하고, 부품 주문과 CNC 제작을 진행했다.
               다음 단계는 부품과 통신을 점검한 뒤 프레임·센서를 가조립하고, 전원과 저장 성능을 확인하는 것이다.
-              이후 보정과 동기화를 마치고 짧은 시험 촬영을 거쳐 차량 고정부와 루프랙 구성을 확정할 계획이다.
+              이후 보정과 동기화를 마치고 짧은 시험 촬영을 거쳐, 모델에 반영한 차량 고정부와 루프랙의 실제 장착 상태를 점검할 계획이다.
               카메라를 최대 8대까지 배치하고 LiDAR와 IG-2도 함께 기록할 계획이므로, 이전 장시간 녹화 실험에서 확인했던 지속 쓰기 속도와 저장 용량도 전체 센서를 켠 상태에서 다시 점검한다.
             </p>
             <p>
