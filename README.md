@@ -12,9 +12,9 @@ https://jaypark0115.github.io/jay-tech-notes/
 
 ## 공개 페이지 순서
 
-### 1. LED 모션캡처 기반 드론 비행경로 제어 시스템 (진행중)
+### 1. LED 모션캡처 기반 드론 비행경로 제어 시스템
 
-Jetson과 OV9281 카메라 4대로 드론의 위치를 추정하고, 원하는 경로를 비행하는 제어 시스템을 구현했습니다. OptiTrack을 직접 운용해 자체 시스템의 위치·자세 정확도를 비교했습니다. 중앙대학교 전자전기공학부 제어 및 로봇SLAM연구실 심덕선 교수님의 지도 아래 진행하고 있습니다.
+Jetson과 OV9281 카메라 4대로 드론의 위치와 자세를 추정하고, 지정한 경로를 따라 비행하도록 제어했습니다. 두 차례 원형 비행에서 OptiTrack과 비교한 3차원 위치 오차(RMSE)는 약 19 mm였습니다. 중앙대학교 전자전기공학부 제어 및 로봇SLAM연구실 심덕선 교수님의 지도 아래 김도연·명준하·박재연이 함께 진행한 졸업 연구입니다.
 
 1. [LED 모션캡처 기반 드론 비행경로 제어 연구 계획](https://jaypark0115.github.io/jay-tech-notes/pages/planned/01-led-motion-capture-drone.html)
    - 연구 목표, 시스템 구성, 역할과 단계별 검증 계획입니다.
@@ -24,6 +24,9 @@ Jetson과 OV9281 카메라 4대로 드론의 위치를 추정하고, 원하는 �
    - 직접 조립한 Crazyflie와 IR Active Marker를 4카메라 추적에 연결해 BLE 외부 위치 전달, 호버와 경로 추종 비행까지 확장한 과정, 모니터링 웹앱, 시스템 구조, GitHub PR 협업과 케이지·카메라 케이스 제작을 함께 정리했습니다.
 4. [드론 경로 제어와 모션캡처 정확도 검증](https://jaypark0115.github.io/jay-tech-notes/pages/planned/04-mocap-flight-validation.html)
    - 여러 경로 기능을 구현한 뒤 원형 비행·호버를 시연하고, OptiTrack을 직접 운용해 자체 4카메라 시스템의 위치·자세 정확도를 평가했습니다. 네 시험의 비교 그래프와 원자료를 함께 공개합니다.
+5. [졸업논문: 모션 캡처 시스템을 활용한 드론의 궤적 추종 제어 시스템 (PDF, 38쪽)](https://jaypark0115.github.io/jay-tech-notes/assets/dttcs/dttcs-thesis.pdf)
+6. [졸업논문 요약서 (PDF, 2쪽)](https://jaypark0115.github.io/jay-tech-notes/assets/dttcs/dttcs-summary.pdf)
+7. [DTTCS 소스 코드](https://github.com/jae1yeon2/DTTCS)
 
 ### 2. SNN 연구 노트
 
