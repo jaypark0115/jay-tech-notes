@@ -143,33 +143,6 @@ body.home-page #top #drone-motion-capture .drone-resource-stack h2 { margin-bott
   height: auto;
   box-shadow: 0 3px 9px rgb(25 65 60 / 14%);
 }
-#drone-motion-capture .drone-pdf-card { display: flex; flex-direction: column; }
-#drone-motion-capture .drone-pdf-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin: auto 22px 0;
-  padding-top: 12px;
-  font-size: 0.875rem;
-}
-#drone-motion-capture .drone-pdf-actions a {
-  color: var(--home-accent);
-  font-weight: 650;
-  text-underline-offset: 4px;
-}
-#drone-motion-capture .drone-read::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-#drone-motion-capture .drone-pdf-actions a[download] { position: relative; z-index: 3; }
-body.home-page #top .drone-pdf-card:is(:hover, :focus-within) {
-  border-color: #75c5ae;
-  box-shadow: 0 10px 26px rgb(15 118 110 / 12%);
-}
 @media (max-width: 980px) {
   #drone-motion-capture .planned-work-grid { grid-auto-rows: auto; }
 }

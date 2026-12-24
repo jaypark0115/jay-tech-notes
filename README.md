@@ -14,7 +14,7 @@ https://jaypark0115.github.io/jay-tech-notes/
 
 ### 1. LED 모션캡처 기반 드론 비행경로 제어 시스템
 
-Jetson과 OV9281 카메라 4대로 드론의 위치와 자세를 추정하고, 지정한 경로를 따라 비행하도록 제어했습니다. 두 차례 원형 비행에서 OptiTrack과 비교한 3차원 위치 오차(RMSE)는 약 19 mm였습니다. 중앙대학교 전자전기공학부 제어 및 로봇SLAM연구실 심덕선 교수님의 지도 아래 김도연·명준하·박재연이 함께 진행한 졸업 연구입니다.
+Jetson과 OV9281 카메라 4대로 드론의 위치와 자세를 추정하고, 지정한 경로를 따라 비행하도록 제어했습니다. 두 차례 원형 비행에서 OptiTrack과 비교한 3차원 위치 오차(RMSE)는 약 19 mm였습니다. 중앙대학교 전자전기공학부 제어 및 로봇SLAM연구실 심덕선 교수님의 지도 아래 진행한 졸업 연구입니다.
 
 1. [LED 모션캡처 기반 드론 비행경로 제어 연구 계획](https://jaypark0115.github.io/jay-tech-notes/pages/planned/01-led-motion-capture-drone.html)
    - 연구 목표, 시스템 구성, 역할과 단계별 검증 계획입니다.
