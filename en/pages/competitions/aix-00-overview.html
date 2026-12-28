@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We ran a 60-class product detector on the Nexys 4 DDR using 256 × 256 RGB inputs."
+    />
+    <title>AIX 2026: Full-graph YOLOv2 on an FPGA</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/aix-00-overview.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/aix-00-overview.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/aix-00-overview.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>AIX 2026 Deep Learning Hardware Design Competition · Team Gyeongiwonji</span>
+            <div class="kicker-actions"><span class="draft-label">Project introduction</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a class="current" href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <h1>A full-graph YOLOv2 FPGA accelerator</h1>
+          <p class="lead">
+              We ran a 60-class product detector on the Nexys 4 DDR using 256 × 256 RGB inputs. This series follows YOLOv2 from quantization through DDR layout, scheduling, packed MACs, and verification of both detection heads on 229 images using the final bitstream.
+            </p>
+
+          <section class="case-summary" aria-labelledby="aix-summary-title">
+            <div>
+              <h2 id="aix-summary-title">Project overview</h2>
+              <p>
+                Python loads inputs and quantized weights into DDR and writes the start register. The FPGA schedules 22 operations. A 144-lane packed MAC array runs convolutions, with dedicated paths for pooling, routing, and upsampling. CONV14 and CONV20 occupy separate DDR regions. The host reads both tensors, decodes them, applies NMS, and computes mAP. Features and weights use 8 bits, products accumulate in 32 bits, and each layer requantizes its output to 8 bits.
+              </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Board</dt><dd>Nexys 4 DDR · xc7a100tcsg324-1</dd></div>
+              <div><dt>Clock</dt><dd>100MHz</dd></div>
+              <div><dt>Integer path</dt><dd>8-bit storage, INT32 accumulation, requantization</dd></div>
+              <div><dt>My role</dt><dd>Quantization, RTL integration and optimization, board testing, packaging</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="project-boundary" data-search-title="Task and system design">
+            <h2>Task and system design</h2>
+            <p>
+              Object detection spans several components: a quantized software reference, DDR tensor storage, layer execution in RTL, host transfers, and box postprocessing. The FPGA executes the neural network through both heads. The host handles preprocessing, programming, preload, readback, decoding, NMS, and evaluation.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="Five AIX components">
+              <div class="case-flow-step">
+                <span>Model</span>
+                <strong>YOLOv2 60-class</strong>
+                <small>256 × 256 input, two heads</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Quantization</span>
+                <strong>INT8 · INT32 · requant</strong>
+                <small>11 convolution scales</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Dataflow</span>
+                <strong>DDR workspace</strong>
+                <small>HWC 4-byte packing · global reuse</small>
+              </div>
+              <div class="case-flow-step">
+                <span>RTL</span>
+                <strong>22 descriptors · 144 lanes</strong>
+                <small>Conv · Pool · Route · Upsample</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Validation</span>
+                <strong>229-image detector mAP</strong>
+                <small>Repeated runs with one bitstream</small>
+              </div>
+            </div>
+            <p>
+              Full graph here means every Conv, Pool, Route, and Upsample operation needed to produce CONV14 and CONV20. The internal scheduler runs them. The host evaluates the decoded, filtered detections.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="background" data-search-title="Object detection on an FPGA">
+            <h2>Object detection on an FPGA</h2>
+            <p>
+              A detector predicts bounding boxes and class scores. This YOLOv2 model combines features at different resolutions to produce candidates on 8 × 8 and 16 × 16 grids. The host decodes boxes and suppresses overlapping candidates.
+            </p>
+            <p>
+              More parallel multipliers only help if data arrives on time. Each layer fetches inputs and weights, writes intermediate maps, and preserves earlier results for Route. One wrong scale or address changes downstream outputs. We therefore tested memory layout, scheduling, integer postprocessing, and readback alongside the MAC array.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Term</th><th>Meaning here</th></tr></thead>
+                <tbody>
+                  <tr><td>Feature map</td><td>Intermediate convolution output stored in DDR and on-chip buffers.</td></tr>
+                  <tr><td>Weight</td><td>Learned convolution coefficient supplied as INT8.</td></tr>
+                  <tr><td>Descriptor</td><td>Control record specifying operation, tensor shape, addresses, and scale for one step.</td></tr>
+                  <tr><td>Detection head</td><td>Produces box, objectness, and class predictions.</td></tr>
+                  <tr><td>mAP</td><td>Mean average precision across classes, a detection metric distinct from tensor agreement.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="problem" data-search-title="Design scope">
+            <h2>Design scope</h2>
+            <p>
+              Route joins feature paths, Upsample doubles spatial resolution, and two heads retain predictions. Our 22 descriptors coordinate feature extraction, branching, and merging with the right addresses, scales, and readback formats.
+            </p>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Number format</span>
+                <h3>INT8 scale</h3>
+                <p>Use 32 representative images to estimate activation ranges and compare candidate scales by detector mAP.</p>
+              </article>
+              <article class="case-card">
+                <span>Full graph</span>
+                <h3>Layer interfaces</h3>
+                <p>Match descriptors, DDR workspaces, and requantization so each output is a valid next input.</p>
+              </article>
+              <article class="case-card">
+                <span>Datapath</span>
+                <h3>Bottlenecks</h3>
+                <p>Include weight-cache stalls, BRAM layout, DDR reads and writes, and both output transfers in cycle accounting.</p>
+              </article>
+              <article class="case-card">
+                <span>Verification</span>
+                <h3>Evaluation on 229 images</h3>
+                <p>Check addresses and predictions with one image, then evaluate all 229 on the same bitstream.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="system" data-search-title="Host–FPGA data flow">
+            <h2>Host–FPGA data flow</h2>
+            <p>
+              The host prepares 256 × 256 RGB inputs and loads them and the weights via JTAG-to-AXI. After start, the scheduler reads ROM entries 0–21, setting operations and addresses. Once both outputs are stored, done signals the host to read, decode, run NMS, and compute mAP.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="YOLOv2 execution path">
+              <div class="case-flow-step">
+                <span>01 · Host</span>
+                <strong>Prepare inputs and weights</strong>
+                <small>Preprocess and preload DDR</small>
+              </div>
+              <div class="case-flow-step">
+                <span>02 · JTAG-to-AXI</span>
+                <strong>DDR workspace</strong>
+                <small>32-bit HWC packing</small>
+              </div>
+              <div class="case-flow-step">
+                <span>03 · FPGA</span>
+                <strong>Execute 22 descriptors</strong>
+                <small>Conv · Pool · Route · Upsample</small>
+              </div>
+              <div class="case-flow-step">
+                <span>04 · Two heads</span>
+                <strong>CONV14 · CONV20</strong>
+                <small>Store 8 × 8 and 16 × 16 outputs</small>
+              </div>
+              <div class="case-flow-step">
+                <span>05 · Host</span>
+                <strong>Decode · NMS · mAP</strong>
+                <small>Common detector evaluation</small>
+              </div>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Host and FPGA responsibilities</div>
+              <img
+                src="../../../assets/aix-host-fpga-block-crop.png"
+                alt="Host preload, scheduled inference, and both output heads"
+              />
+              <figcaption>
+                The FPGA executes the integer graph. Host programming, preprocessing, transfers, and detection postprocessing explain the difference between FPGA compute time and the full JTAG session.
+              </figcaption>
+            </figure>
+            <p>
+              Each 32-bit word packs four HWC channels. Software and RTL must agree on byte order and signs. Input RGB and ReLU features are unsigned, whereas head logits must retain negative values. Descriptors and requantization specify these differences.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="final-basis" data-search-title="Final configuration">
+            <h2>Final configuration</h2>
+            <p>
+              We identified the implementation by its 22 ROM entries and the RTL setting <code>NUM_MACS=144</code>. We took accuracy and speed from the 229-image run in
+              <code>FINAL_RESULT.txt</code> and matched the configuration, board output, and Vivado reports to that build.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Property</th><th>Final value</th><th>What it establishes</th></tr></thead>
+                <tbody>
+                  <tr><td>Graph</td><td>22 RTL descriptors</td><td>Which operations and heads ran?</td></tr>
+                  <tr><td>MAC</td><td>144 packed MAC lane</td><td>How is the final array organized?</td></tr>
+                  <tr><td>Performance</td><td>11.420687 fps over 229 images</td><td>How many compute cycles include both heads?</td></tr>
+                  <tr><td>Accuracy</td><td>78.60% mAP with both heads</td><td>How useful are the hardware predictions?</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>
+              The array computes 288 scalar products per accepted cycle. DDR stalls, descriptor transitions, non-convolution stages, and writeback also consume cycles. We used average measured cycles for throughput rather than the peak MAC rate.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="development-sequence" data-search-title="From a single operation to a complete detector">
+            <h2>From a single operation to a complete detector</h2>
+            <p>
+              We first tested command delivery and reads and writes at known DDR addresses. Next we connected convolution and scheduling, added pooling, routing, and upsampling, and fixed HWC/CHW order, packing, head strides, and signed scales. For final validation we restored the CONV14 branch omitted in an intermediate speed experiment and decoded both heads.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Development stage</th><th>What we checked</th><th>Exit criterion</th></tr></thead>
+                <tbody>
+                  <tr><td>Board bring-up</td><td>JTAG-to-AXI, registers, DDR access</td><td>Preload, readback, start, and done work</td></tr>
+                  <tr><td>Compute path</td><td>INT8 MAC, bias, requantization, clamp</td><td>Compare RTL and software layer outputs</td></tr>
+                  <tr><td>Full graph</td><td>Pool, Route, Upsample, layer transitions</td><td>Execute descriptors through both heads</td></tr>
+                  <tr><td>Data layout</td><td>HWC packing, stride, branch addresses</td><td>Both heads stored correctly</td></tr>
+                  <tr><td>Final sign-off</td><td>Timing, utilization, repeatability, accuracy</td><td>229/229 passes and 78.60% mAP</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Keeping both heads costs extra compute, storage, and readback but enables complete detection evaluation. One bitstream met timing and ran both heads on all 229 images.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="work" data-search-title="My role">
+            <h2>My role</h2>
+            <p>
+              I handled calibration and scale search, integer format integration, RTL optimization, repeated board tests, and packaging. I mapped software rules to the hardware layout and checked board results against the reference.
+            </p>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Quantization</span>
+                <h3>Scale search using mAP</h3>
+                <p>Set per-layer scales using 32 images and detector mAP.</p>
+              </article>
+              <article class="case-card">
+                <span>Integration</span>
+                <h3>Connect integer formats to RTL</h3>
+                <p>Map INT8, INT32, and requantization rules to descriptors and DDR.</p>
+              </article>
+              <article class="case-card">
+                <span>Optimization</span>
+                <h3>Balance bottlenecks and routing risk</h3>
+                <p>Select a design that meets timing and verifies both heads.</p>
+              </article>
+              <article class="case-card">
+                <span>Verification</span>
+                <h3>One image and the full set</h3>
+                <p>Use one bitstream for execution, readback, evaluation, and submission.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="results" data-search-title="Final results">
+            <h2>Final results</h2>
+            <div class="result-band" aria-label="AIX project results">
+              <article><strong>229 / 229</strong><span>Successful board runs</span></article>
+              <article><strong>11.420687 FPS</strong><span>FPGA compute-only</span></article>
+              <article><strong>78.60%</strong><span>Two-head detector mAP</span></article>
+              <article><strong>+0.111ns</strong><span>100MHz WNS</span></article>
+            </div>
+            <p>
+              All 229 runs completed and returned both heads. The counter averaged 8,756,040 cycles, or 87.560404 ms and 11.420687 fps, excluding JTAG and Python processing. INT8 software achieved 83.60% mAP and the FPGA achieved 78.60%.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">Two-head predictions on the same input</div>
+              <img
+                src="../../../assets/aix-sw-vs-fpga-twohead.png"
+                alt="Software and FPGA predictions at two scales"
+              />
+              <figcaption>
+                The boxes provide a visual check. Reported accuracy uses the full 229-image evaluation.
+              </figcaption>
+            </figure>
+            <p>
+              Utilization was 71.63% LUT, 36.28% FF, 84.81% BRAM, and 85.42% DSP. At 100 MHz, setup WNS was +0.111 ns and hold WHS +0.017 ns. With BRAM and DSP above 80%, more buffers or arithmetic units increase placement and routing pressure. Compute parallelism, capacity, and timing have to be balanced together.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="read-next" data-search-title="Technical articles">
+            <h2>Technical articles</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>AIX-01</span>
+                <h3><a href="aix-01-quantization.html">Integer quantization</a></h3>
+                <p>Calibration, scale selection by mAP, and the 8-bit/32-bit datapath.</p>
+              </article>
+              <article class="case-card">
+                <span>AIX-02</span>
+                <h3><a href="aix-02-fpga-architecture.html">FPGA architecture</a></h3>
+                <p>DDR, 22 descriptors, a 144-lane array, and two heads.</p>
+              </article>
+              <article class="case-card">
+                <span>AIX-03</span>
+                <h3><a href="aix-03-board-verification.html">Board validation</a></h3>
+                <p>test_one, 229-image evaluation, timing, resources, and power.</p>
+              </article>
+            </div>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a class="current" href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next AIX articles">
+            <a class="pager-link pager-prev" href="../../index.html#competition-case-studies">All competition projects</a>
+            <a class="pager-link pager-next" href="aix-01-quantization.html">Next: Integer quantization</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

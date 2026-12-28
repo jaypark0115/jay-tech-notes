@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We stored features and weights in 8 bits, accumulated convolution products in 32 bits, then applied a multiplier and shift per layer."
+    />
+    <title>AIX 2026 1: Integer YOLOv2</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/aix-01-quantization.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/aix-01-quantization.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/aix-01-quantization.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>AIX 2026 Deep Learning Hardware Design Competition · Team Gyeongiwonji</span>
+            <div class="kicker-actions"><span class="draft-label">1 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a class="current" href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <h1>1. Quantizing YOLOv2</h1>
+          <p class="lead">
+              We stored features and weights in 8 bits, accumulated convolution products in 32 bits, then applied a multiplier and shift per layer. We examined 32 images, tuned 11 convolutions, and compared detector mAP with both heads.
+            </p>
+
+          <section class="case-summary" aria-labelledby="aix1-summary-title">
+            <div>
+              <h2 id="aix1-summary-title">Calibration set</h2>
+              <p>
+                Seed 20260213 selected 32 distinct images, 16 near and 16 distant, to cover the object sizes seen by both heads. We scaled each convolution layer rather than individual channels. A fixed sample list isolates the effect of multiplier changes.
+              </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Images</dt><dd>32: 16 near, 16 distant</dd></div>
+              <div><dt>Seed</dt><dd>20260213</dd></div>
+              <div><dt>Scale granularity</dt><dd>Per convolution layer</dd></div>
+              <div><dt>Criterion</dt><dd>Two-head detector mAP</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="quantization-basics" data-search-title="Mapping real values to 8-bit integers">
+            <h2>Mapping real values to 8-bit integers</h2>
+            <p>
+              Quantization assigns a continuous range to discrete bins. Activations from 0 to 4 might map to unsigned 0–255. A scale determines the bin. A multiplier and shift convert accumulated products to the next layer’s scale.
+            </p>
+            <p>
+              Too wide a range collapses small differences. Too narrow a range saturates values at −128 and 127 or 0 and 255. Trading outlier preservation for resolution where values cluster is why we evaluated detection quality alongside maximum magnitude.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Stage</th><th>Question</th><th>Method</th></tr></thead>
+                <tbody>
+                  <tr><td>Observe ranges</td><td>Where do values concentrate?</td><td>Activation and weight statistics on 32 images</td></tr>
+                  <tr><td>Candidate scales</td><td>How should bins be allocated?</td><td>Generate multipliers and clipping ranges</td></tr>
+                  <tr><td>Locate divergence</td><td>Where does integer output first differ?</td><td>Compare layer tensors and mismatch rates</td></tr>
+                  <tr><td>Decision</td><td>How do differences affect detections?</td><td>Decode both heads, apply NMS, and measure mAP</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="calibration" data-search-title="Calibration and scale search">
+            <h2>Calibration and scale search</h2>
+            <p>
+              We ran the integer model to collect per-layer distributions. These suggest ranges and clipping thresholds. Detector mAP ranks the candidates. Balancing near and distant scenes limits bias toward the object sizes favored by either head.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="Quantization search">
+              <div class="case-flow-step">
+                <span>01 · Sample</span>
+                <strong>Close 16 + Long 16</strong>
+                <small>32 images, fixed seed</small>
+              </div>
+              <div class="case-flow-step">
+                <span>02 · Inspect</span>
+                <strong>Layer distributions</strong>
+                <small>activation · weight · clipping</small>
+              </div>
+              <div class="case-flow-step">
+                <span>03 · Propose</span>
+                <strong>Adjust multipliers</strong>
+                <small>One layer or a related pair</small>
+              </div>
+              <div class="case-flow-step">
+                <span>04 · Evaluate</span>
+                <strong>Compare mAP</strong>
+                <small>Evaluate both heads together</small>
+              </div>
+              <div class="case-flow-step">
+                <span>05 · Freeze</span>
+                <strong>Set RTL constants</strong>
+                <small>Multiplier · shift · signedness</small>
+              </div>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Final multipliers for 11 software layers</div>
+              <img
+                src="../../../assets/aix-final-calibration-multipliers.png"
+                alt="Input and weight multipliers for 11 convolutions"
+              />
+              <figcaption>
+              These input and weight multipliers match the table and <code>multipliers_83pct.txt</code>.
+            </figcaption>
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Graph layer</th><th>Calibration index</th><th>Input multiplier</th><th>Weight multiplier</th></tr></thead>
+                <tbody>
+                  <tr><td>CONV00</td><td>0</td><td>127</td><td>21</td></tr>
+                  <tr><td>CONV02</td><td>1</td><td>10</td><td>203</td></tr>
+                  <tr><td>CONV04</td><td>2</td><td>15</td><td>215</td></tr>
+                  <tr><td>CONV06</td><td>3</td><td>8</td><td>221</td></tr>
+                  <tr><td>CONV08</td><td>4</td><td>16</td><td>150</td></tr>
+                  <tr><td>CONV10</td><td>5</td><td>14</td><td>745</td></tr>
+                  <tr><td>CONV12</td><td>6</td><td>14</td><td>305</td></tr>
+                  <tr><td>CONV13</td><td>7</td><td>30</td><td>391</td></tr>
+                  <tr><td>CONV14 · 8×8 head</td><td>8</td><td>17</td><td>283</td></tr>
+                  <tr><td>CONV17 · branch</td><td>9</td><td>27</td><td>130</td></tr>
+                  <tr><td>CONV20 · 16×16 head</td><td>10</td><td>5</td><td>511</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Selecting candidates by mAP</h3>
+            <p>
+              The script writes candidates to a file and passes them to the integer implementation via the environment variable
+              <code>AIX_QUANT_MULTIPLIER_FILE</code>. It evaluates mAP for each run, tracks tested combinations and regressions, and uses previous results to choose the next layer. The final values reflect repeated tests against the same calibration samples.
+            </p>
+            <p>
+              We compared intermediate tensors to locate the first hardware discrepancy and used mAP to select scales. Even small errors can change confidence thresholds or class rankings and therefore alter detections.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="integer-path" data-search-title="Integer datapath">
+            <h2>Integer datapath</h2>
+            <p>
+              Features and weights occupy 8 bits. Products need more bits, and a 3 × 3 kernel sums over many input channels. A 32-bit accumulator provides headroom. After bias and activation, a fixed-point multiplier and shift return each output to 8 bits.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="INT8 YOLOv2 datapath">
+              <div class="case-flow-step">
+                <span>Input storage</span>
+                <strong>8-bit activation</strong>
+                <small>Signed or unsigned by layer</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Weights</span>
+                <strong>Signed INT8</strong>
+                <small>From the weight cache</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Multiply and accumulate</span>
+                <strong>INT32 accumulator</strong>
+                <small>Overflow headroom</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Postprocessing</span>
+                <strong>Bias · activation</strong>
+                <small>ReLU or bypass at the heads</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Requantization</span>
+                <strong>Mul · shift · clamp</strong>
+                <small>Next 8-bit feature map</small>
+              </div>
+            </div>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Backbone</span>
+                <h3>Unsigned after ReLU</h3>
+                <p>Backbone ReLU removes negative values, leaving all 256 levels for nonnegative features.</p>
+              </article>
+              <article class="case-card">
+                <span>Detection head</span>
+                <h3>Signed 8-bit output</h3>
+                <p>Bypass ReLU and use −128 to 127 to retain negative box and class logits before decoding.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="requant" data-search-title="Requantization">
+            <h2>Requantization</h2>
+            <p>
+              The INT32 path applies the layer multiplier, rounding offset, right shift, and appropriate signed or unsigned clamp. This preserves the DDR format required by the next layer.
+            </p>
+            <p>
+              The accumulator carries the combined input and weight scales. We approximate the ratio to the next activation scale with an integer multiplier and power-of-two shift, adding a rounding offset where needed. Clamping limits the result to the destination range.
+            </p>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Example: CONV00</span>
+                <h3>CONV00 requantization</h3>
+                <p>
+                  The final settings are <code>mul=1,006,507</code>,
+                  <code>shift=28</code>, <code>round=0</code>. Shifting 18,432 × 1,006,507 right by 28 bits gives 69. Unsigned clamping leaves it unchanged.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>Rounding rules</span>
+                <h3>Per-layer rounding</h3>
+                <p>
+                  CONV00 has zero rounding offset, so positive values truncate. For signed negatives, shift the magnitude, restore the sign, then clamp.
+                </p>
+              </article>
+            </div>
+            <div class="code-links" aria-label="Requantization RTL">
+              <a href="../../../code/competitions/aix/fastv2_postproc_requant_pipe.v">fastv2_postproc_requant_pipe.v</a>
+            </div>
+            <p class="evidence-note">
+              The public RTL pipelines bias, optional ReLU, multiplication, shifting, rounding, and clamping. I checked the widths and operation order against the software arithmetic.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="accuracy" data-search-title="Integer software accuracy">
+            <h2>Integer software accuracy</h2>
+            <p>
+              With the final coefficients, the software detector achieved 83.60% mAP. We compared the board’s 78.60% against that baseline.
+            </p>
+            <div class="result-band" aria-label="Quantization checks">
+              <article><strong>32</strong><span>Calibration images</span></article>
+              <article><strong>11</strong><span>Convolution scales</span></article>
+              <article><strong>83.60%</strong><span>INT8 software mAP</span></article>
+              <article><strong>78.60%</strong><span>FPGA detector mAP</span></article>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Final software evaluation</div>
+              <img
+                src="../../../assets/aix-int8-software-map-output.png"
+                alt="Software mAP of 0.835977 or 83.60%"
+              />
+              <figcaption>
+                With the selected multipliers, mAP was 0.835977, or 83.60%. This separates the effect of quantization from hardware execution.
+              </figcaption>
+            </figure>
+            <p>
+              The gap was about 5.00 percentage points. To investigate it, check byte packing, signs, addresses, per-head scales, requantization order, and host postprocessing. The next article maps those rules to 22 descriptors, DDR workspaces, and 144 MAC lanes.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a class="current" href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next AIX articles">
+            <a class="pager-link pager-prev" href="aix-00-overview.html">Project overview</a>
+            <a class="pager-link pager-next" href="aix-02-fpga-architecture.html">Next: FPGA architecture</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

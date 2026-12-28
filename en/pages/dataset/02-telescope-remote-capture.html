@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="After solving long-duration recording, I needed a way to film a distant launch." />
+    <title>Remote telescope capture — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/dataset/telescope.css?v=20260928-3" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/dataset/02-telescope-remote-capture.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/dataset/02-telescope-remote-capture.html" />
+  </head>
+  <body class="troubleshooting-page telescope-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/dataset/02-telescope-remote-capture.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Building event camera datasets</span>
+            <div class="kicker-actions"><span class="draft-label">Dataset · 02</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#event-camera-dataset">Back to event camera datasets</a>
+          <nav class="chapter-switcher" aria-label="Dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a class="current" href="02-telescope-remote-capture.html" aria-current="page">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <h1>Remote capture through a telescope</h1>
+          <p class="lead">
+            After solving long-duration recording, I needed a way to film a distant launch. Within a KRW 15 million budget, I compared two setups, handled quotations and payment paperwork, assembled the equipment, printed camera adapters, and set up keyboard control with live video on a PC.
+          </p>
+          <figure class="doc-figure telescope-demo-figure">
+            <div class="telescope-video">
+              <iframe width="760" height="428" src="https://www.youtube.com/embed/4-M0PBgkFBU" title="Remote pointing from a PC keyboard" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <figcaption>Steering the telescope by keyboard while watching the live feed. <a href="https://www.youtube.com/watch?v=4-M0PBgkFBU" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="requirements" data-search-title="1. Capture requirements">
+            <h3>1. Capture requirements</h3>
+            <h4>Translating a shot into equipment requirements</h4>
+            <p>
+              Recording was only the first problem. I needed the vehicle to occupy enough pixels and the mount to follow it. I chose two setups, one portable and one for higher magnification.
+            </p>
+            <p>
+              At several kilometers, the vehicle’s apparent size depends on range, and both distance and direction change during ascent. I started with a ground target about 2 km away to check focus, reception, and steering before planning the field of view and drive settings for the launch.
+            </p>
+            <p>
+              I was new to telescopes, so I listed the tasks first: acquire a distant object, slew with a camera attached, transport and set up the rig, control it from a PC, and obtain compatible fittings. I separated specifications I could look up from questions requiring a call or a fit test.
+            </p>
+            <h4>Slew rate and stability</h4>
+            <p>
+              I considered both peak angular speed and fine adjustments at low speed. The CGE Pro specifications listed up to 5.5°/s. I planned to use different rates for large slews and centering, and asked about smoothness and vibration with a camera attached.
+            </p>
+            <p>
+              For about KRW 1 million, the portable Celestron NexStar 4SE provided a wider view for acquisition. For about KRW 11 million, the Celestron C11 tube and CGE Pro equatorial mount provided magnification and support. I evaluated the optics, loaded stability, and motor control together.
+            </p>
+            <p>
+              A small angular movement translates to substantial image motion at high magnification. An event camera also records background changes caused by vibration. Stability took priority over magnification alone.
+            </p>
+            <p>
+              The lighter unit weighed about 5 kg plus a 4.5 kg tripod. The larger mount, tripod, and counterweights alone weighed about 70 kg, plus a 12.4 kg tube. I checked the tube, camera, and fittings against the roughly 41 kg payload rating and planned for transport, assembly, and balancing.
+            </p>
+            <p>
+              I used target size and range, focal length, and sensor dimensions to estimate framing. I planned to keep the whole vehicle in the 4SE view and use the C11 for detail. The smaller telescope did capture the full vehicle during the Nuri launch.
+            </p>
+            <h4>Optics and magnification</h4>
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead><tr><th>Property</th><th>Celestron NexStar 4SE</th><th>Celestron C11 + CGE Pro</th></tr></thead>
+                <tbody>
+                  <tr><td>Optical design</td><td>Maksutov–Cassegrain</td><td>Schmidt–Cassegrain</td></tr>
+                  <tr><td>Aperture</td><td>102 mm (4 in)</td><td>279.4 mm (11 in)</td></tr>
+                  <tr><td>Standard eyepiece / magnification</td><td>25 mm / 53×</td><td>40 mm / 70×</td></tr>
+                  <tr><td>Listed useful range</td><td>15–241×</td><td>40–660×</td></tr>
+                  <tr><td>Mount</td><td>Single-fork altazimuth, altitude and azimuth drives</td><td>CGE Pro equatorial, RA and DEC drives</td></tr>
+                  <tr><td>Weight</td><td>4.99 kg unit + 4.54 kg tripod</td><td>12.4 kg tube + approximately 70 kg for mount, tripod, and counterweights</td></tr>
+                  <tr><td>Approximate cost</td><td>KRW 1 million</td><td>KRW 11 million</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>Magnifications refer to visual observation with an eyepiece. After attaching each camera directly, I tested acquisition and steering in the actual image.</p>
+            <h4>Learning the mount axes</h4>
+            <p>
+              The 4SE moves up/down and left/right, making the response intuitive. The CGE Pro uses right ascension (RA) and declination (DEC). Whereas astronomical tracking requires polar alignment, here I needed to understand how each axis moved the image while the mount supported the C11.
+            </p>
+            <div class="telescope-photo-grid telescope-diagram-grid">
+              <figure class="doc-figure"><img src="../../../assets/dataset/telescope-altaz-diagram.png" alt="Altitude and azimuth axes" loading="lazy" /><figcaption>Altazimuth mount: vertical and horizontal motion. This example illustrates the drive axes.</figcaption></figure>
+              <figure class="doc-figure"><img src="../../../assets/dataset/telescope-equatorial-diagram.png" alt="Right ascension and declination axes" loading="lazy" /><figcaption>Equatorial mount: tilted RA axis and DEC axis. I used the manual to distinguish their motions.</figcaption></figure>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="purchase" data-search-title="2. Purchasing the equipment">
+            <h3>2. Purchasing the equipment</h3>
+            <h4>Questions for the supplier</h4>
+            <p>
+              With a KRW 15 million limit from our CEO, I selected equipment and managed the purchase. I checked stock, lead times, accessories, delivery, and payment terms before requesting quotes for complete working configurations.
+            </p>
+            <p>
+              Delivery deadlines and training mattered as much as price. I used the following checklist in calls and email to assess whether we could operate the equipment in time.
+            </p>
+            <ul class="takeaway-list">
+              <li><strong>Performance and configuration:</strong> Slew response, fine control, camera compatibility, included and extra parts.</li>
+              <li><strong>Availability and shipping:</strong> Domestic stock, dispatch and delivery dates, charges, and freight terms.</li>
+              <li><strong>Hands-on access:</strong> Display units, visits, camera mounting tests, and demonstrations.</li>
+              <li><strong>Support:</strong> Operating instructions, training, and after-sales service.</li>
+              <li><strong>Payment and paperwork:</strong> Transfer or card, discounts, quotations, tax invoices, and receipts.</li>
+            </ul>
+            <p>
+              The supplier could not offer a trial with our cameras or separate training. I compared manuals in advance and scheduled assembly and testing after delivery, leaving time to fabricate adapters and practice.
+            </p>
+            <h4>Clarifying the purchase</h4>
+            <p>
+              I requested two quotations listing models and quantities. That could sound like two alternatives, so I clarified that we would buy both but needed separate accounting records.
+            </p>
+            <p>
+              I specified one shipment with separate documents and identified which order should include freight. Recording the agreement by email made it possible to compare the revised quote with the supplier’s terms.
+            </p>
+            <h4>Adjusting the sequence</h4>
+            <p>
+              The supplier required payment before shipping. I requested the documents needed for prepayment: quotations, business registration, bank details, itemized statements, and tax invoices. I specified separate quotes and statements, then coordinated payment and delivery.
+            </p>
+            <p>
+              I learned to put the purpose in the subject, separate equipment details from requests, and confirm telephone agreements in writing. Stating that we wanted two purchases but one shipment avoided misunderstandings and made each next step clear.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="assembly" data-search-title="3. Delivery and assembly">
+            <h3>3. Delivery and assembly</h3>
+            <p>
+              I inventoried both systems and used the manuals to fit the tripods, drives, and tubes. I then connected power and checked basic controls before attaching the cameras.
+            </p>
+            <div class="telescope-photo-grid">
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/telescope-light-assembly.jpg" alt="Portable telescope with camera" loading="lazy" />
+                <figcaption>NexStar 4SE: the portable setup I used first for camera and PC control tests.</figcaption>
+              </figure>
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/telescope-heavy-assembly.jpg" alt="Large tube and motorized mount on tripod" loading="lazy" />
+                <figcaption>C11 tube and CGE Pro mount assembled for high magnification.</figcaption>
+              </figure>
+            </div>
+            <p>
+              I studied drive axes and rate settings, separating coarse acquisition from fine centering. I also distinguished astronomical alignment from manual slewing and practiced on distant ground targets.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="adapter" data-search-title="4. Making camera adapters">
+            <h3>4. Making camera adapters</h3>
+            <h4>Matching both interfaces</h4>
+            <p>
+              With the camera lens removed, the telescope has to form an image on the sensor. I modeled and printed adapters to hold the camera at the eyepiece port or rear connection while keeping the optical path clear.
+            </p>
+            <p>
+              I paired a 1.25-inch barrel or the NexStar 4SE’s 1-3/8-24 TPI rear thread with an M12 × 0.5 or C-mount camera, giving four models. TPI means threads per inch. The diameter, pitch, and male/female interfaces all had to match.
+            </p>
+            <div class="telescope-photo-grid telescope-render-grid">
+              <figure class="doc-figure"><img src="../../../assets/dataset/adapter-render-01-1p25-to-m12.png" alt="1.25-inch barrel to M12 CAD" loading="lazy" /><figcaption>1.25-inch barrel to M12</figcaption></figure>
+              <figure class="doc-figure"><img src="../../../assets/dataset/adapter-render-02-1p25-to-cmount.png" alt="1.25-inch barrel to C-mount CAD" loading="lazy" /><figcaption>1.25-inch barrel to C-mount</figcaption></figure>
+              <figure class="doc-figure"><img src="../../../assets/dataset/adapter-render-03-tpi-to-m12.png" alt="Rear thread to M12 CAD" loading="lazy" /><figcaption>1-3/8-24 TPI rear thread to M12</figcaption></figure>
+              <figure class="doc-figure"><img src="../../../assets/dataset/adapter-render-04-tpi-to-cmount.png" alt="Rear thread to C-mount CAD" loading="lazy" /><figcaption>1-3/8-24 TPI rear thread to C-mount</figcaption></figure>
+            </div>
+            <p>
+              I modeled a cylindrical barrel and threaded camera end around a clear aperture, checking the light path and nearby mechanical clearances. A mechanical fit alone does not guarantee focus, so I also tested the printed parts with live images.
+            </p>
+            <h4>Printing and fitting</h4>
+            <p>
+              I kept editable FreeCAD files and exported individual STLs plus a plate containing all four parts. I printed in PLA at 0.05 mm layer height and checked the threads and sliding fits physically.
+            </p>
+            <p>
+              I first mounted the 1.25-inch version and checked retention and the PC feed. I published the M12 and C-mount designs in the
+              <a href="https://github.com/jaypark0115/celestron-camera-mount-adapters" target="_blank" rel="noopener noreferrer">telescope adapter repository</a> with ready-to-print files.
+            </p>
+            <p>
+              The white parts shown were for fit checks. I recommend black filament to reduce internal reflections, though the aperture and surface finish also matter.
+            </p>
+            <p>
+              <a href="https://github.com/jaypark0115/celestron-camera-mount-adapters/tree/main/cad/freecad" target="_blank" rel="noopener noreferrer">FreeCAD originals</a> and
+              <a href="https://github.com/jaypark0115/celestron-camera-mount-adapters/tree/main/models/stl" target="_blank" rel="noopener noreferrer">printable STLs</a> are available alongside renders and installation photos for each interface.
+            </p>
+            <div class="telescope-photo-grid">
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/telescope-adapter-print.jpg" alt="Inside the printed adapter" loading="lazy" />
+                <figcaption>Camera adapters I designed and printed.</figcaption>
+              </figure>
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/telescope-adapter-fit.jpg" alt="Printed adapter joining camera and telescope" loading="lazy" />
+                <figcaption>Checking the fit on the actual telescope and camera.</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="remote-control" data-search-title="5. Remote control from a PC">
+            <h3>5. Remote control from a PC</h3>
+            <h4>Separate control and video links</h4>
+            <p>
+              I started with the NexStar 4SE. An external supply powered the mount, and a USB link from the hand controller to the PC let me steer by keyboard while watching the live camera feed.
+            </p>
+            <p>
+              The camera sends images to the PC. The mount receives direction commands. Together they let me correct framing from the keyboard. The opening demo shows a target about 2 km away.
+            </p>
+            <p>
+              I centered and focused on the target, then checked how it moved in response to each command. At high magnification even a short key press can shift the subject considerably. Practicing with visual feedback made the controls usable in the field.
+            </p>
+            <figure class="doc-figure telescope-connection-photo">
+              <img src="../../../assets/dataset/telescope-pc-controller.jpg" alt="Hand controller and USB cable" loading="lazy" />
+              <figcaption>Hand controller connected to the PC for remote slewing.</figcaption>
+            </figure>
+            <h4>Matching keystrokes to movement</h4>
+            <p>
+              I practiced on a stationary distant target before trying to follow a launch. I recorded my key presses and the PC feed separately so I could compare commands with the response.
+            </p>
+            <figure class="doc-figure telescope-local-video">
+              <video controls muted playsinline preload="metadata" poster="../../../assets/dataset/telescope-keyboard-poster.png" aria-label="Keyboard control during observation">
+                <source src="../../../assets/dataset/telescope-keyboard-demo.mp4" type="video/mp4" />
+                <a href="../../../assets/dataset/telescope-keyboard-demo.mp4">Watch keyboard control</a>
+              </video>
+              <figcaption>Steering by keyboard while watching the camera feed.</figcaption>
+            </figure>
+            <h4>Checking the live view</h4>
+            <p>
+              I opened the direction and speed controls alongside DVS Viewer. When I slewed, the outline of a stationary building moved across the display. Camera motion changes the brightness at individual pixels, making even a fixed building visible in an event image.
+            </p>
+            <figure class="doc-figure telescope-local-video">
+              <video controls muted playsinline preload="metadata" poster="../../../assets/dataset/telescope-viewer-poster.png" aria-label="Mount controls and DVS Viewer">
+                <source src="../../../assets/dataset/telescope-viewer-demo.mp4" type="video/mp4" />
+                <a href="../../../assets/dataset/telescope-viewer-demo.mp4">Watch the PC display</a>
+              </video>
+              <figcaption>The control window and DVS Viewer during a slew.</figcaption>
+            </figure>
+            <figure class="doc-figure telescope-target-photo">
+              <img src="../../../assets/dataset/telescope-target-observation.jpg" alt="Building approximately 2 km away" loading="lazy" />
+              <figcaption>Reference photo of the building about 2 km away used for testing.</figcaption>
+            </figure>
+            <p>
+              Checking power, links, commands, and video separately gave me a reliable setup sequence. I also had to practice locating the subject, interpreting direction, and limiting each movement.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="field-plan" data-search-title="6. Taking the system into the field">
+            <h3>6. Taking the system into the field</h3>
+            <p>
+              I prepared both telescopes for PC control, using the lighter one for acquisition and the larger one for detail. With the long-duration recorder, we could capture DVS and CIS together. I joined our CEO and a senior researcher on Nangdo for Nuri’s fifth launch. Site selection, rehearsal, capture, and editing are covered in the
+              <a href="03-launch-dvs-cis-capture.html">Nuri field report</a>.
+            </p>
+            <p>
+              This project connected equipment selection with purchasing and field operations. I handled paperwork and scheduling, assembled unfamiliar equipment from the manuals, made the missing adapters, and checked the optical, mechanical, control, and recording paths together.
+            </p>
+          </section>
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a class="current" href="02-telescope-remote-capture.html" aria-current="page">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <div class="bottom-author">by jy</div>
+          <footer class="page-footer"><span>Jay Tech Notes · Event camera datasets</span></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

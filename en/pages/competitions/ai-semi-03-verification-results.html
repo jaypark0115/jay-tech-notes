@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We compared one-shot and weight-dependent inputs by following spike generation, membrane updates, output direction, and travel."
+    />
+    <title>AI semiconductor competition 3: Implementation results</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/ai-semi-03-verification-results.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/ai-semi-03-verification-results.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/ai-semi-03-verification-results.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>2025 National Student AI Semiconductor Circuit Design Competition · Team Banjjak Banjjak</span>
+            <div class="kicker-actions"><span class="draft-label">3 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a class="current" href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <h1>3. Simulation and implementation results</h1>
+          <p class="lead">
+              We compared one-shot and weight-dependent inputs by following spike generation, membrane updates, output direction, and travel. We also reviewed synthesis and Vivado power estimates and identified parameters to tune after overshoot.
+            </p>
+
+          <section class="case-summary" aria-labelledby="ai3-summary-title">
+            <div>
+              <h2 id="ai3-summary-title">Test setup</h2>
+              <p>
+              The testbench supplies coordinates and digital weight. We inspected waveforms, recorded directional counts and final positions, then reviewed resource use and power. Each experiment has its own RTL, testbench, and weights.
+            </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Function</dt><dd>100 time-step Verilog simulation</dd></div>
+              <div><dt>Input</dt><dd>One-shot to weight-dependent firing</dd></div>
+              <div><dt>Synthesis</dt><dd>LUT, FF, and I/O utilization</dd></div>
+              <div><dt>Power</dt><dd>Vivado power report</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="experiment-design" data-search-title="Input conditions">
+            <h2>Input conditions</h2>
+            <p>
+              Test 1 injects a single spike at the current coordinate to check weights and direction. Test 2 adds <code>ball_weight</code> to vary spike count with mass at the same position.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Test</th><th>Encoding</th><th>Question</th><th>Key parameters</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>1</td>
+                    <td>One-shot position</td>
+                    <td>Does the coordinate sign select the correct direction?</td>
+                    <td>Threshold 40 · Leak shift 4</td>
+                  </tr>
+                  <tr>
+                    <td>2</td>
+                    <td>Weight-dependent rate</td>
+                    <td>Do mass changes affect spike density and response?</td>
+                    <td>Threshold 300 · Leak shift 6</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Threshold and leak also changed between experiments. Read the input conditions together with the neuron settings.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Evidence</th><th>Signal or value</th><th>Check</th></tr></thead>
+                <tbody>
+                  <tr><td>Testbench inputs</td><td>Coordinates, start, digital weight</td><td>Did RTL receive the intended conditions?</td></tr>
+                  <tr><td>Internal waveforms</td><td>input spike, membrane, threshold, output spike</td><td>Check time steps and neuron state</td></tr>
+                  <tr><td>Directional counts</td><td>Accumulated +X, −X, +Y, −Y</td><td>Compare responses toward and away from center</td></tr>
+                  <tr><td>Position update</td><td>One grid step per spike</td><td>Calculate final model coordinates</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="weight-generation" data-search-title="From trained weights to RTL">
+            <h2>From trained weights to RTL</h2>
+            <p>
+              We trained the 99 → 32 → 4 network in software and exported integer <code>.hex</code> files. Each layer’s maximum absolute weight set its scale. We kept separate files for the two encodings. The testbench loads the weights to compute sums and counts, so we could check whether conversion preserved signs and relative magnitudes.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">Generating rate-coded weights</div>
+              <img
+                src="../../../assets/ai-semi-weight-export-console.png"
+                alt="Integer hex export for the rate-coded network"
+              />
+              <figcaption>
+              Exporting hidden and output weights as integer files for simulation.
+            </figcaption>
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Stage</th><th>Artifact</th><th>Question</th></tr></thead>
+                <tbody>
+                  <tr><td>Software training</td><td>Real-valued weights in both layers</td><td>Did the network learn to move toward center?</td></tr>
+                  <tr><td>Integer conversion</td><td><code>hidden_*.hex</code>, <code>output_*.hex</code></td><td>Are signs and relative values preserved?</td></tr>
+                  <tr><td>RTL initialization</td><td>Testbench weight memory</td><td>Does file order match neuron order?</td></tr>
+                  <tr><td>100 time steps</td><td>Spikes per direction</td><td>Does encoding change firing behavior?</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="weight-results" data-search-title="Simulation by weight">
+            <h2>Simulation by weight</h2>
+            <p>
+              The table lists all ten runs: 15 g maps to 123, 30 g to 255. The lighter ball reached (0, 0) in three of five cases. The heavier input produced more spikes and overshoot.
+            </p>
+            <p>
+              The error at the final position is <code>|x|+|y|</code>. Zero means the ball reached the grid center. Correct direction alone is insufficient: at 15 g, (3, 3) correctly activated −X and −Y but moved only one step per axis to (2, 2).
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Mass</th><th>Weight</th><th>Start</th><th>Spikes by direction</th><th>End</th><th>Error</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>15g</td><td>123</td><td>(4, 4)</td><td>+X 0 · −X 4 · +Y 0 · −Y 4</td><td>(0, 0)</td><td>0</td></tr>
+                  <tr><td>15g</td><td>123</td><td>(3, 3)</td><td>+X 0 · −X 1 · +Y 0 · −Y 1</td><td>(2, 2)</td><td>4</td></tr>
+                  <tr><td>15g</td><td>123</td><td>(2, 2)</td><td>+X 0 · −X 1 · +Y 0 · −Y 1</td><td>(1, 1)</td><td>2</td></tr>
+                  <tr><td>15g</td><td>123</td><td>(1, 1)</td><td>+X 0 · −X 1 · +Y 0 · −Y 1</td><td>(0, 0)</td><td>0</td></tr>
+                  <tr><td>15g</td><td>123</td><td>(0, 0)</td><td>+X 0 · −X 0 · +Y 0 · −Y 0</td><td>(0, 0)</td><td>0</td></tr>
+                  <tr><td>30g</td><td>255</td><td>(−4, −4)</td><td>+X 4 · −X 1 · +Y 4 · −Y 0</td><td>(−1, 0)</td><td>1</td></tr>
+                  <tr><td>30g</td><td>255</td><td>(−3, −3)</td><td>+X 4 · −X 0 · +Y 4 · −Y 0</td><td>(1, 1)</td><td>2</td></tr>
+                  <tr><td>30g</td><td>255</td><td>(−2, −2)</td><td>+X 3 · −X 0 · +Y 3 · −Y 0</td><td>(1, 1)</td><td>2</td></tr>
+                  <tr><td>30g</td><td>255</td><td>(−1, −1)</td><td>+X 1 · −X 1 · +Y 2 · −Y 0</td><td>(−1, 1)</td><td>2</td></tr>
+                  <tr><td>30g</td><td>255</td><td>(0, 0)</td><td>+X 0 · −X 0 · +Y 1 · −Y 0</td><td>(0, 1)</td><td>1</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Spike counts and trajectories by weight</div>
+              <img
+                src="../../../assets/ai-semi-weight-experiment-results.png"
+                alt="Displacements and firing counts for both weights"
+              />
+              <figcaption>
+                The 30 g case illustrates why convergence depends on damping and output scaling as well as response strength.
+              </figcaption>
+            </figure>
+            <p>
+              At 30 g, higher rates increased the response but hurt convergence. Starting at (−3, −3) or (−2, −2), excess positive spikes took the ball to (1, 1). Even at the origin, a +Y spike moved it to (0, 1). We would next reduce gain near center and add feedback.
+            </p>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="synthesis" data-search-title="Synthesis resources">
+            <h2>Synthesis resources</h2>
+            <p>
+              The presentation reports 10 LUTs, 41 FFs, no BRAM or DSPs, and 83 I/Os, nearly all available pins.
+            </p>
+            <p>
+              Separate logic utilization from physical interfaces. Even a small circuit can consume most pins if it exposes wide top-level signals. Here the contrast between zero BRAM or DSP use and 83 I/Os is particularly clear.
+            </p>
+            <div class="result-band" aria-label="Synthesis resources">
+              <article><strong>10</strong><span>LUT · 0.05%</span></article>
+              <article><strong>41</strong><span>FF/Register · 0.10%</span></article>
+              <article><strong>0 / 0</strong><span>BRAM / DSP</span></article>
+              <article><strong>83</strong><span>I/O · 99.85%</span></article>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Resource table from the presentation</div>
+              <img
+                src="../../../assets/ai-semi-utilization-crop.png"
+                alt="10 LUTs, 41 registers, 83 I/Os, no BRAM or DSP"
+              />
+              <figcaption>
+              Synthesized logic and top-level ports by resource type.
+            </figcaption>
+            </figure>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="power" data-search-title="Power breakdown">
+            <h2>Power breakdown</h2>
+            <p>
+              Vivado estimated 2.302 W total: 2.165 W dynamic and 0.137 W static. I/O accounted for 1.968 W of the dynamic component.
+            </p>
+            <p>
+              Dynamic power was about 94% of the total. I/O accounted for roughly 90% of that share. Top-level switching assumptions therefore strongly influence this estimate.
+            </p>
+            <div class="result-band" aria-label="Power estimate">
+              <article><strong>2.302W</strong><span>Total estimated power</span></article>
+              <article><strong>2.165W</strong><span>Dynamic · 94%</span></article>
+              <article><strong>1.968W</strong><span>I/O dynamic</span></article>
+              <article><strong>0.137W</strong><span>Static</span></article>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Vivado power by component</div>
+              <img
+                src="../../../assets/ai-semi-power-crop.png"
+                alt="Vivado total 2.302 W including 1.968 W I/O"
+              />
+
+            </figure>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="verification-boundary" data-search-title="Lessons from the experiments">
+            <h2>Lessons from the experiments</h2>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Stage</th><th>Evidence reviewed</th><th>What we learned</th></tr></thead>
+                <tbody>
+                  <tr><td>Input encoding</td><td>One-shot and rate encoder RTL and testbenches</td><td>Separate position selection from stimulus frequency</td></tr>
+                  <tr><td>Neuron computation</td><td>100-step functional simulation</td><td>Trace integration, leak, and threshold in the waveform</td></tr>
+                  <tr><td>Output decoding</td><td>Directional counts and updated coordinates</td><td>Compare direction and travel separately</td></tr>
+                  <tr><td>FPGA implementation</td><td>Synthesis and power reports</td><td>Separate internal logic from I/O costs</td></tr>
+                  <tr><td>Next design</td><td>Convergence and overshoot</td><td>Test gain adjustment and position feedback</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              We traced how position and weight produce directional events through a LIF network. The same direction could yield convergence or overshoot depending on mass. Interpreting results requires reading the encoder, neuron parameters, and decoder together.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="lessons" data-search-title="Further tests">
+            <h2>Further tests</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Gain and damping</span>
+            <h3>Overshoot with heavier balls</h3>
+                <p>Sweep rate, threshold, leak, and output scale together. Test lower gain near the origin.</p>
+              </article>
+              <article class="case-card">
+                <span>Sensor inputs</span>
+            <h3>Position uncertainty</h3>
+                <p>Inject coordinate errors and frame delays to check for oscillation inside the 1 cm target.</p>
+              </article>
+              <article class="case-card">
+                <span>Motor interface</span>
+            <h3>Spikes to actuation</h3>
+                <p>Map directional bits to PWM or pulse duration and specify how opposing actuators return to neutral.</p>
+              </article>
+              <article class="case-card">
+                <span>Verification</span>
+            <h3>Model, RTL, and board comparison</h3>
+                <p>Apply identical inputs to software, RTL, FPGA, and hardware and record the first divergence.</p>
+              </article>
+            </div>
+            <p>
+              Next, automate regression across all 99 positions and multiple weights. Add sensor and actuator models for closed-loop simulation, then apply the same metrics on the board.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a class="current" href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next SNN competition articles">
+            <a class="pager-link pager-prev" href="ai-semi-02-snn-control-rtl.html">Previous: SNN controller</a>
+            <a class="pager-link pager-next" href="../../index.html#competition-case-studies">Competition projects</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

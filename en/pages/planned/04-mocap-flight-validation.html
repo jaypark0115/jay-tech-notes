@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="After testing the flight modes, I filmed two examples: circular flight and hover recovery." />
+    <meta property="og:title" content="Drone trajectory control and motion capture accuracy — Jay Tech Notes" />
+    <meta property="og:image" content="https://jaypark0115.github.io/jay-tech-notes/assets/mocap-validation/cage-tracking.jpg" />
+    <title>Drone trajectory control and motion capture accuracy — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260926-mocap-v2c" />
+    <link rel="stylesheet" href="../../../assets/mocap-validation/article.css?v=20261031-setup" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/planned/04-mocap-flight-validation.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/planned/04-mocap-flight-validation.html" />
+  </head>
+  <body class="planned-detail-page drone-mocap-page mocap-validation-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/planned/04-mocap-flight-validation.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker"><span>LED motion capture for drones</span><div class="kicker-actions"><span class="draft-label">Flight tests and accuracy</span></div></div>
+          <a class="home-link" href="../../index.html#drone-motion-capture">Back to the drone project</a>
+          <nav class="chapter-switcher" aria-label="Drone research series">
+            <span class="chapter-switcher-label">Drone research series</span>
+            <div>
+              <a href="01-led-motion-capture-drone.html">1. Research plan</a>
+              <a href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+              <a href="03-mocap-second-implementation.html">3. Second four-camera prototype</a>
+              <a class="current" href="04-mocap-flight-validation.html" aria-current="page">4. Flight control and accuracy tests</a>
+            </div>
+          </nav>
+          <h1>Drone trajectory control and motion capture accuracy</h1>
+          <p class="lead">After testing the flight modes, I filmed two examples: circular flight and hover recovery. I operated OptiTrack alongside our four-camera system to record the same targets and compare position and orientation estimates.</p>
+
+          <div class="validation-demos">
+            <figure class="doc-figure">
+              <div class="mocap-video"><iframe src="https://www.youtube.com/embed/5zSrsVFdaUA" title="Three circular laps in the cage" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+              <figcaption>I selected two points and set the lap count to three. <a href="https://www.youtube.com/watch?v=5zSrsVFdaUA" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption>
+            </figure>
+            <figure class="doc-figure">
+              <div class="mocap-video"><iframe src="https://www.youtube.com/embed/eGyZYMUTxk4" title="Recovery after a push during hover" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+              <figcaption>I pushed the hovering aircraft away from its selected position and watched it return. <a href="https://www.youtube.com/watch?v=eGyZYMUTxk4" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption>
+            </figure>
+          </div>
+
+          <section class="doc-section searchable-section" id="cage" data-search-title="1. Test setup and camera placement">
+            <h3>1. Test setup and camera placement</h3>
+            <p>We had already connected camera input, marker tracking, and hover control on the bench. Repeating a programmed route required a stable relationship between cameras and flight volume. We built a cage and adjustable mounts while finishing the route controls.</p>
+            <p>The cage has a 2 m square footprint. Cables run from the Jetson and interface board at the top center to a camera at the midpoint of each edge. Each camera looks inward about 30° below horizontal.</p>
+            <div class="validation-table validation-setup"><table>
+              <caption>Equipment and mounting</caption>
+              <tbody>
+                <tr><th scope="row">Processor</th><td>Jetson Orin Nano Super: vision, position estimation, trajectory commands, and logging</td></tr>
+                <tr><th scope="row">Cameras</th><td>Arducam B0267 CamArray with four OV9281 global-shutter sensors, each set to 1280 × 800 monochrome at 45 fps, synchronized</td></tr>
+                <tr><th scope="row">Aircraft and markers</th><td>Crazyflie 2.1+ with IR Active Marker Deck for external pose tracking</td></tr>
+                <tr><th scope="row">Cage and layout</th><td>2 m × 2 m square, one camera centered on each top edge, tilted inward and down about 30°</td></tr>
+              </tbody>
+            </table></div>
+            <p>We combined custom cases with angle mounts and clamps. With the clamps gripping the frame, I adjusted each lens while watching all four feeds to maintain overlapping views from takeoff to cruise height and back to landing.</p>
+            <p>This layout supports <strong>triangulation</strong>. Multiple calibrated views of one marker give its position in space. Overlap and clear sightlines matter. We used thin pipes and confirmed that both the four cameras and OptiTrack could see the floor marker unobstructed after installation.</p>
+            <div class="validation-gallery">
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/camera-clamps.jpg"><img src="../../../assets/mocap-validation/camera-clamps.jpg" width="2714" height="2052" alt="Four OV9281 enclosures with clamps and tilt mounts" loading="lazy" /></a><figcaption>Camera enclosure, angle adjustment, and clamp.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/cage-tracking.jpg"><img src="../../../assets/mocap-validation/cage-tracking.jpg" width="4032" height="2268" alt="Central Jetson wired to the four sides" loading="lazy" /></a><figcaption>Cables radiate from the central Jetson to each side. The laptop shows all four views.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/camera-angles.jpg"><img src="../../../assets/mocap-validation/camera-angles.jpg" width="4032" height="2268" alt="Checking camera coverage in the cage" loading="lazy" /></a><figcaption>Adjusting the common viewing volume with the live feeds.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/floor-coverage.jpg" aria-label="Open the original floor marker photo"><svg class="validation-annotated-photo" viewBox="0 0 4032 2268" role="img" aria-labelledby="floor-marker-title"><title id="floor-marker-title">Cage with the floor marker circled in red</title><image href="../../../assets/mocap-validation/floor-coverage.jpg" width="4032" height="2268" /><circle cx="1407" cy="2190" r="63" fill="none" stroke="white" stroke-width="20" /><circle cx="1407" cy="2190" r="63" fill="none" stroke="#e11d2e" stroke-width="13" /><path d="M1454 2148 L1540 2050" fill="none" stroke="white" stroke-width="18" /><path d="M1454 2148 L1540 2050" fill="none" stroke="#e11d2e" stroke-width="11" /><text x="1510" y="2018" fill="#e11d2e" stroke="white" stroke-width="14" paint-order="stroke" font-family="Malgun Gothic, sans-serif" font-size="110" font-weight="700">Marker</text></svg></a><figcaption>The thin pipes left the floor marker, circled in red, visible to both our cameras and OptiTrack.</figcaption></figure>
+            </div>
+            <p>After fixing the cameras, we calibrated the rig, set the origin, and checked that points selected on screen matched positions inside the cage.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="mission" data-search-title="2. Turning coordinates into a flight path">
+            <h3>2. Turning coordinates into a flight path</h3>
+            <h4>Defining and repeating routes</h4>
+            <p>I implemented fixed-point hover, ordered waypoints, out-and-back flight, and circles defined by two points. Users set the coordinates, visit order, speed, dwell times, and repeat count.</p>
+            <p>I added save and reload for repeat trials. The interface overlays planned and measured trajectories and saves positions to CSV for inspection after landing.</p>
+            <p>Routes are stored in cage coordinates and transformed relative to the takeoff point at execution. Smooth transitions between points avoid abrupt changes of speed or direction.</p>
+            <h4>Setpoints and feedback</h4>
+            <p>The controller needs both a destination and a measurement. The <strong>setpoint</strong> is the position requested by the route, while <strong>external position feedback</strong> is the current camera measurement. The program handles planned motion and incoming measurements separately.</p>
+            <p>The Jetson processes images, estimates position, and generates paths. On the Crazyflie 2.1+, the STM32F405 handles flight computations and the nRF51822 handles radio communication. We sent camera positions over BLE and configured a Kalman estimator and PID controller.</p>
+            <p>The estimator updates the aircraft state from the IMU and external position. The controller reduces the difference between the estimate and target. The cameras tell the aircraft where it is, and the route tells it where to go.</p>
+            <p>With calibration and origin set, we tested route entry, saving, reloading, execution, and repetition while watching the overlaid traces. We then recorded circular flight and hover recovery as examples.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="flight" data-search-title="3. Circular flight and hover recovery">
+            <h3>3. Circular flight and hover recovery</h3>
+            <p>The opening videos show the same program with changing and fixed target positions. We selected these examples after testing the other flight modes.</p>
+            <h4>Two endpoints and a lap count</h4>
+            <p>In the first video I chose two points defining the diameter and entered three laps. We also ran a two-lap flight by changing the repeat count. Both runs contributed to the accuracy evaluation.</p>
+            <p>We recorded ascent and landing as well as level circular flight. I compared the live tracks and then used the saved records for pose comparisons against ground truth (GT).</p>
+            <h4>Recovery at a selected hover point</h4>
+            <p>In the second video I selected a hover point and nudged the aircraft by hand. It returned and settled at the original point. The setpoint never moved, so the return motion shows the response to position error.</p>
+            <p>Both demonstrations use <strong>closed-loop control</strong>. The circle tests a moving reference. The hover test isolates recovery from a disturbance at a fixed reference. Both exercise optical estimation, wireless transmission, and onboard control.</p>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/cage-demo.png"><img src="../../../assets/mocap-validation/cage-demo.png" width="2388" height="1337" alt="Flight testing at the Gyeonggi XR Center" loading="lazy" /></a><figcaption>The complete cage and four-camera rig installed for flight and recording.</figcaption></figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="studio" data-search-title="4. Recording the same motion twice">
+            <h3>4. Recording the same motion twice</h3>
+            <p>After checking the controls, we rented the chroma key and motion capture studio at the Gyeonggi XR Center. Instead of the proposed linear stage, we used a commercial rig to observe the actual drone and a freely moving target alongside our cameras.</p>
+            <p>I used the studio’s <a href="https://ggxr.or.kr/?idx=52&amp;menuno=235&amp;month=2&amp;year=2000" target="_blank" rel="noopener noreferrer"><strong>24-camera OptiTrack system: 12 Prime 22s and 12 Prime 13s</strong></a> as ground truth. I recorded at 240 Hz on the studio PC while our OV9281 cameras and Jetson tracked the same target.</p>
+            <figure class="doc-figure validation-media">
+              <video class="validation-video" controls muted playsinline preload="metadata" poster="../../../assets/mocap-validation/studio-video-poster.jpg"><source src="../../../assets/mocap-validation/studio-operation-muted.mp4" type="video/mp4" />If playback is unavailable, <a href="../../../assets/mocap-validation/studio-operation-muted.mp4">open the video file.</a></video>
+              <figcaption>Operating the studio motion capture system to observe and record the target.</figcaption>
+            </figure>
+            <p>After assembly we checked that both systems saw the same markers. We also moved a separate IR source to confirm that the studio system detected it.</p>
+            <p>I monitored each display and recording independently. This gave us simultaneous estimates of the same motion. The comparison below separates positional and angular accuracy.</p>
+            <div class="validation-gallery">
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/ir-check.jpg"><img src="../../../assets/mocap-validation/ir-check.jpg" width="4032" height="2268" alt="Checking IR visibility with the studio system" loading="lazy" /></a><figcaption>Checking IR visibility in the reference system.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/mocap-validation/team-setup.jpg"><img src="../../../assets/mocap-validation/team-setup.jpg" width="4032" height="2268" alt="Team installing cameras and cage" loading="lazy" /></a><figcaption>Installation, monitoring, and data collection on site.</figcaption></figure>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="accuracy" data-search-title="5. Position and orientation accuracy against GT">
+            <h3>5. Position and orientation accuracy against GT</h3>
+            <p>We evaluated drone pose in circular flight and the position of one fast-moving LED in free motion. We report distance in meters, position error in millimeters, and angular error in degrees.</p>
+            <h4>Targets and trials</h4>
+            <p>Both systems tracked three LEDs on the aircraft. Their arrangement defines the mounting plate center and orientation. We compared the same center and evaluated roll, pitch, and yaw from takeoff to landing in the two- and three-lap flights.</p>
+            <p>For free motion I attached an LED target to a rod and shook it rapidly by hand, changing height and direction. Both systems tracked the same LED. Abrupt reversals exposed changes in accuracy and tracking availability that were less apparent in repeated circles.</p>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/free-marker.jpg"><img src="../../../assets/mocap-validation/free-marker.jpg" width="2268" height="4032" style="max-height:430px;object-fit:contain" alt="LED target secured to a rod" loading="lazy" /></a><figcaption>Single LED on the hand-held rod used for the free-motion trials.</figcaption></figure>
+            <h4>Alignment and metrics</h4>
+            <p>We matched targets and times and fitted one rigid transform per trial. Translation and rotation preserve scale. We kept this transform fixed and left gaps wherever our system lost tracking.</p>
+            <details class="validation-method">
+              <summary>Metric definitions</summary>
+              <p><strong>Reference points and alignment.</strong> We used the plate center for flight and one LED for free motion. We fitted a single time offset and rigid transform per run with unit scale. We linearly interpolated the 240 Hz reference at measurement times and left missing local observations unfilled.</p>
+              <p><strong>Position.</strong> At time i, denote the reference position by p<sub>i</sub> and the aligned estimate by p̂<sub>i</sub>. The 3D error is e<sub>i</sub> = ‖p̂<sub>i</sub> − p<sub>i</sub>‖, with RMSE = √(Σe<sub>i</sub>²/N) and mean Σe<sub>i</sub>/N. Total path length sums distances between consecutive 240 Hz GT positions in the interval.</p>
+              <p><strong>Error per meter.</strong> Starting about every 0.1 m along GT, we took the first valid endpoint at least 1 m farther along. We divided the norm of the displacement difference by the actual GT arc length in mm/m. We rejected segments containing invalid records or gaps over 0.25 s and did not realign individual segments.</p>
+              <p><strong>Orientation.</strong> We fitted the marker model to three reference points. The farthest pair identifies the lateral LEDs and the third is aft. Recorded attitude resolved left/right ambiguity. We used R = R<sub>z</sub>(yaw)R<sub>y</sub>(pitch)R<sub>x</sub>(roll) and wrapped differences to −180° through 180° before computing axis RMSE. Overall rotation error was θ<sub>i</sub> = acos((tr(R<sub>GT,i</sub><sup>T</sup>R<sub>measured,i</sub>) − 1)/2), expressed in degrees. Reference attitude comes from the individual GT LEDs.</p>
+              <p><strong>Sampling.</strong> Consecutive CSV timestamps averaged 4.167 ms for GT. The corresponding local intervals were 23.513 and 25.691 ms for two and three laps, and 50.164 and 46.921 ms for free motion 1 and 2.</p>
+            </details>
+            <h4>Position error and motion</h4>
+            <p>RMSE gives more weight to large errors. P95 is the error at or below which 95% of matched samples fall. We also report mean, maximum, and cumulative GT distance.</p>
+            <div class="validation-table"><table>
+              <caption>Table 1. 3D position errors after per-run rigid alignment</caption>
+              <thead><tr><th scope="col">Trial</th><th scope="col">Time (s)</th><th scope="col">GT path (m)</th><th scope="col">RMSE (mm)</th><th scope="col">Mean (mm)</th><th scope="col">P95 (mm)</th><th scope="col">Max (mm)</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Two laps</th><td>50.0</td><td>7.721</td><td>19.108</td><td>15.388</td><td>41.633</td><td>48.451</td></tr>
+                <tr><th scope="row">Three laps</th><td>50.0</td><td>10.024</td><td>18.715</td><td>15.234</td><td>39.923</td><td>47.747</td></tr>
+                <tr><th scope="row">Free motion 1</th><td>62.0</td><td>23.954</td><td>23.972</td><td>20.290</td><td>41.867</td><td>95.852</td></tr>
+                <tr><th scope="row">Free motion 2</th><td>70.1</td><td>42.279</td><td>33.453</td><td>28.047</td><td>59.479</td><td>172.383</td></tr>
+              </tbody>
+            </table></div>
+            <p>Both circular flights yielded about 19 mm RMSE. Free motion gave approximately 24 and 33 mm, with larger P95 and peak errors. Each figure pairs the trajectory with coordinates and errors over time.</p>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/circle-2-comparison.png"><img src="../../../assets/mocap-validation/circle-2-comparison.png" width="2210" height="1275" alt="Two laps in 50 s: path, coordinates, and GT error" loading="lazy" /></a><figcaption>Two laps, 50 s. Trajectory at left, XYZ and error at right.</figcaption></figure>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/circle-3-comparison.png"><img src="../../../assets/mocap-validation/circle-3-comparison.png" width="2210" height="1275" alt="Three laps in 50 s: path, coordinates, and GT error" loading="lazy" /></a><figcaption>Three laps, 50 s including ascent and landing.</figcaption></figure>
+            <p>GT distance divided by duration gave 0.39 and 0.60 m/s. The faster second trial had greater error and more gaps. Changing height and direction by hand tested motion outside the regular circular profile.</p>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/free-1-comparison.png"><img src="../../../assets/mocap-validation/free-1-comparison.png" width="2210" height="1275" alt="Free motion 1 over 62 s" loading="lazy" /></a><figcaption>Free motion 1, 62 s, tracking a single LED.</figcaption></figure>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/free-2-comparison.png"><img src="../../../assets/mocap-validation/free-2-comparison.png" width="2210" height="1275" alt="Free motion 2 over 70.1 s" loading="lazy" /></a><figcaption>Free motion 2, 70.1 s including large changes in direction and height.</figcaption></figure>
+            <h4>Relative position error per meter</h4>
+            <p>We compared start-to-end displacements over approximately one meter of travel and divided their difference by the reference path length. This measures agreement in displacement rather than instantaneous separation.</p>
+            <p>The mean segment errors were: two laps, <strong>16.09mm/m</strong>, three laps, <strong>14.84mm/m</strong>, free motion 1, <strong>24.61mm/m</strong>, and free motion 2, <strong>43.52mm/m</strong>. These are averages over local segments rather than a global RMSE divided by total distance. The circular trials were similar and the second free-motion trial had the highest error.</p>
+            <h4>Orientation error</h4>
+            <p>For circular flights we fitted the plate model to the three reference LEDs and compared roll, pitch, and yaw about X, Y, and Z. We also measured the overall rotation between poses. The single-LED tests provide position only.</p>
+            <div class="validation-table"><table>
+              <caption>Table 2. Angular errors relative to the three-LED reference (degrees)</caption>
+              <thead><tr><th scope="col">Trial</th><th scope="col">Roll RMSE</th><th scope="col">Pitch RMSE</th><th scope="col">Yaw RMSE</th><th scope="col">Rotation RMSE</th><th scope="col">Median angle</th><th scope="col">Angle P95</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Two laps</th><td>3.764</td><td>9.480</td><td>1.264</td><td>10.216</td><td>2.129</td><td>30.207</td></tr>
+                <tr><th scope="row">Three laps</th><td>4.110</td><td>9.818</td><td>1.392</td><td>10.627</td><td>1.986</td><td>32.858</td></tr>
+              </tbody>
+            </table></div>
+            <p>Both flights had a median rotation error near 2° and an RMSE near 10°. Large roll and pitch deviations in some intervals affected RMSE much more than the median. Pitch RMSE exceeded yaw RMSE.</p>
+            <p>A close match in the plate center does not guarantee a close match in tilt, which depends on relative marker positions. Plotting each angle against GT shows where those deviations occurred.</p>
+            <figure class="doc-figure validation-media"><a href="../../../assets/mocap-validation/orientation-comparison.png"><img src="../../../assets/mocap-validation/orientation-comparison.png" width="2340" height="1440" alt="Roll, pitch, yaw, and relative rotation for both flights" loading="lazy" /></a><figcaption>Both circular trials. From top: roll, pitch, yaw, and overall rotation error.</figcaption></figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="closing" data-search-title="6. What it took to make the experiments repeatable">
+            <h3>6. What it took to make the experiments repeatable</h3>
+            <p>Mounts and clamps preserve the viewing geometry. Calibration and the origin connect it to flight coordinates. Moving our equipment out of the lab showed me how much repeatability depends on the physical setup.</p>
+            <p>I learned to separate the target command from the feedback measurement. Fixing the target produces hover. Moving it produces trajectory tracking. The two recordings show how the same measurement system supports both tasks.</p>
+            <p>Operating the reference system alongside ours let me evaluate orientation as well as position, isolate periods of larger errors, and relate tracking gaps to motion. Establishing a reference and choosing metrics became as important as demonstrating flight.</p>
+            <p>Our <a href="../../assets/dttcs/dttcs-thesis.pdf">undergraduate thesis</a> covers calibration, trajectory generation, flight testing, and accuracy. The <a href="../../assets/dttcs/dttcs-summary.pdf">two-page summary</a> presents the setup and main findings. We published the software in the <a href="https://github.com/jae1yeon2/DTTCS">DTTCS repository</a>.</p>
+          </section>
+
+          <section class="doc-section" id="download">
+            <h3>Experimental data</h3>
+            <a class="validation-download" href="../../assets/mocap-validation/mocap-experiment-originals.zip" download>Download raw measurements and comparison plots (ZIP)</a>
+          </section>
+          <p class="bottom-author">by jy</p>
+          <nav class="chapter-switcher" aria-label="More drone articles"><span class="chapter-switcher-label">Drone research series</span><div>
+            <a href="01-led-motion-capture-drone.html">1. Research plan</a>
+            <a href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+            <a href="03-mocap-second-implementation.html">3. Second four-camera prototype</a>
+            <a class="current" href="04-mocap-flight-validation.html" aria-current="page">4. Flight control and accuracy tests</a>
+          </div></nav>
+          <nav class="article-pager" aria-label="Drone project navigation"><a class="pager-link pager-prev" href="03-mocap-second-implementation.html">3. Second four-camera prototype</a><a class="pager-link pager-next" href="../../index.html#drone-motion-capture">Back to the series</a></nav>
+          <footer class="page-footer"><span>Drone flight and motion capture tests</span><a href="#top">Back to top</a></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

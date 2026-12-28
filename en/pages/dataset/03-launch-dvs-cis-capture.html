@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Our CEO, a senior researcher, and I traveled to Nangdo in Yeosu to film Nuri’s fifth launch." />
+    <title>Filming Nuri with DVS and CIS cameras — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/dataset/launch.css?v=20261008-2" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/dataset/03-launch-dvs-cis-capture.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/dataset/03-launch-dvs-cis-capture.html" />
+  </head>
+  <body class="troubleshooting-page launch-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/dataset/03-launch-dvs-cis-capture.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Building event camera datasets</span>
+            <div class="kicker-actions"><span class="draft-label">Dataset · 03</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#event-camera-dataset">Back to event camera datasets</a>
+          <nav class="chapter-switcher" aria-label="Dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a class="current" href="03-launch-dvs-cis-capture.html" aria-current="page">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <h1>Filming Nuri with DVS and CIS cameras</h1>
+          <p class="lead">
+            Our CEO, a senior researcher, and I traveled to Nangdo in Yeosu to film Nuri’s fifth launch. I chose the site and lodging beforehand. We rehearsed the day before launch and fine-tuned the voltage and capture software that evening. This report covers the two telescopes, external trigger, beam splitter, sensor regions, and the 4K 60 fps footage I produced.
+          </p>
+
+          <section class="doc-section searchable-section" id="capture-videos" data-search-title="1. Nuri from Nangdo">
+            <h3>1. Nuri from Nangdo</h3>
+            <p>
+              Across the water, the rocket looked tiny. A telescope brought it into view, and a beam splitter sent the same scene to a CIS and an NRV DVS. I processed the recordings side by side so we could compare motion and engine flames. The first clip shows liftoff and ascent. The second shows the launch pad.
+            </p>
+            <figure class="doc-figure launch-video-figure">
+              <div class="launch-video">
+                <iframe width="960" height="540" src="https://www.youtube.com/embed/6a2Yn9VrZxE" title="Nuri flight 5: DVS and CIS ascent in 4K at 60 fps" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              </div>
+              <figcaption>The same ascent through a beam splitter: NRV DVS on the left, CIS on the right. <a href="https://youtu.be/6a2Yn9VrZxE" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption>
+            </figure>
+            <figure class="doc-figure launch-video-figure">
+              <div class="launch-video">
+                <iframe width="960" height="540" src="https://www.youtube.com/embed/UBoT2hbOWC4" title="Nuri launch pad on both sensors" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+              </div>
+              <figcaption>Both sensors observing the launch pad through the beam splitter. <a href="https://youtu.be/UBoT2hbOWC4" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption>
+            </figure>
+            <p>The exhaust was the most striking difference. With our settings, the brightest flames saturated to white on the CIS. The DVS resolved the plumes from individual nozzles and the changing contours within the exhaust. The launch made the advantage of capturing fast changes in a bright region particularly clear.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="preparation" data-search-title="2. Before departure">
+            <h3>2. Before departure</h3>
+            <p>
+              The gear we took to Nangdo brought together two earlier projects:
+              <a href="01-long-duration-dvs-recording.html">long-duration recording</a> provided the recorder and storage, while
+              <a href="02-telescope-remote-capture.html">Remote capture through a telescope</a> covered both telescopes, my printed adapters, and the keyboard control I had tested with a live PC feed.
+            </p>
+            <p>
+              I also tested an external trigger using a function generator, coaxial cable, and the EXTTRG settings. At the site we combined that setup with the optics, cameras, and recorder.
+            </p>
+            <p>
+              In the office I could test each part separately. In the field we needed room for tripods, telescopes, cameras, laptops, a signal generator, and cables, plus space behind them to see the screens and operate the mounts.
+            </p>
+            <p>
+              I selected a spot near the Nangdo Trail Course 1 parking lot for its sightline to the pad and equipment access. I arranged transport, accommodation, and meals around a rehearsal the previous day.
+            </p>
+            <p>
+              I revisited the framing calculations using range, vehicle dimensions, focal length, and sensor size. The NexStar 4SE would frame the whole vehicle, while the C11 would magnify a smaller area. This also informed the setup order.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="location" data-search-title="3. Rehearsal at the observation site">
+            <h3>3. Rehearsal at the observation site</h3>
+            <p>
+              We arrived the day before launch. Across the sea we could just make out Nuri and the pad on a flat stretch of the opposite island. We matched the view to the direction we had planned, then tested the complete setup on location.
+            </p>
+            <div class="launch-location-note">
+              <p><strong>Location:</strong> Near Nangdo Trail Course 1 parking lot, 213 Nangdo-ri, Hwajeong-myeon, Yeosu, Jeollanam-do</p>
+              <p><strong>Map coordinates:</strong> 34.59891° N, 127.55267° E</p>
+              <p><a href="https://www.google.com/maps/search/?api=1&amp;query=34.5989125,127.552671875" target="_blank" rel="noopener noreferrer">View location on map</a></p>
+            </div>
+            <div class="launch-photo-grid launch-location-grid">
+              <figure class="doc-figure">
+                <a href="../../../assets/dataset/nuriho/0.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/0.png" alt="Nangdo Trail parking lot and observation point" loading="lazy" /></a>
+                <figcaption>The map we used near the trail parking lot.</figcaption>
+              </figure>
+              <figure class="doc-figure">
+                <a href="../../../assets/dataset/nuriho/1.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/1.jpg" alt="Launch direction across the water at 1×" loading="lazy" /></a>
+                <figcaption>The 1× view. The two thin vertical shapes across the water are the rocket and launch structure.</figcaption>
+              </figure>
+            </div>
+            <p>
+              Most of the unzoomed frame is sea and land. Those two narrow shapes were our aiming reference. We brought them into the telescope’s field of view and checked the camera image.
+            </p>
+            <p>
+              Only after mounting the cameras could we check pointing and reception under actual field conditions. The rehearsal identified issues we could retest that evening.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="team" data-search-title="4. Working together on site">
+            <h3>4. Working together on site</h3>
+            <p>
+              The three of us carried the equipment, assembled the telescopes, and checked the pointing direction on the PCs. The final layout included both optical systems and the signal equipment.
+            </p>
+            <figure class="doc-figure launch-wide-photo">
+              <a href="../../../assets/dataset/nuriho/2.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/2.jpg" alt="Three team members setting up at the shore" loading="lazy" /></a>
+              <figcaption>Preparing the equipment with our CEO and a senior researcher. The telescope and PC are behind us.</figcaption>
+            </figure>
+            <p>
+              I pitched a tent and set up the telescopes, laptops, and function generator. With cameras attached and cables running to the PCs, we needed more space than expected, especially behind the tubes.
+            </p>
+            <p>
+              Moving a bench setup outdoors meant planning for foot traffic and access to connectors. We had arranged the site and lodging in advance but still needed to resolve practical problems as they arose.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="lodging-test" data-search-title="5. Testing and adjusting the external trigger">
+            <h3>5. Testing and adjusting the external trigger</h3>
+            <p>
+              The function generator supplied a signal over coax to the camera input. I used the EXTTRG settings prepared in the office and tested them with the optics and recorder in place.
+            </p>
+            <p>
+              An external trigger makes camera operation depend on an incoming electrical signal. The generator and coax carry timing information on a path separate from the image data going to the PC.
+            </p>
+            <p>
+              Trigger source selects the input, Trigger edge selects the transition, and Trigger mode determines the response. During rehearsal we checked these settings against the physical signal and the capture software.
+            </p>
+            <p>
+              Back at our lodging, we adjusted the voltage and capture software based on the rehearsal and repeated the tests before launch day.
+            </p>
+            <figure class="doc-figure launch-portrait-photo">
+              <a href="../../../assets/dataset/nuriho/3.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/3.jpg" alt="Laptop and generator used after rehearsal" loading="lazy" /></a>
+              <figcaption>Fine-tuning voltage and software after the field rehearsal.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="field-assembly" data-search-title="6. Pointing two telescopes across the sea">
+            <h3>6. Pointing two telescopes across the sea</h3>
+            <p>
+              We set up tripods and mounts, installed the tubes, and connected the cameras. The size difference between the C11 and NexStar 4SE was obvious side by side. Both now pointed toward Nuri.
+            </p>
+            <div class="launch-photo-grid">
+              <figure class="doc-figure"><a href="../../../assets/dataset/nuriho/4.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/4.jpg" alt="Installing equipment around the tent" loading="lazy" /></a><figcaption>Setting up the telescopes around the tent.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/dataset/nuriho/5.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/5.jpg" alt="Small telescope facing the sea" loading="lazy" /></a><figcaption>Aiming the smaller telescope at the launch pad across the water.</figcaption></figure>
+            </div>
+            <p>
+              I fitted my printed adapters at the back of each telescope and attached the cameras directly. On the laptop we located the pad, adjusted focus, and refined the pointing direction.
+            </p>
+            <figure class="doc-figure launch-wide-photo">
+              <a href="../../../assets/dataset/nuriho/6.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/6.jpg" alt="Cameras mounted on both telescopes" loading="lazy" /></a>
+              <figcaption>Both telescopes with the cameras attached through adapters.</figcaption>
+            </figure>
+            <figure class="doc-figure launch-wide-photo">
+              <a href="../../../assets/dataset/nuriho/7.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/7.jpg" alt="NexStar 4SE and rear adapter" loading="lazy" /></a>
+              <figcaption>A closer look at the camera and cable on the smaller telescope.</figcaption>
+            </figure>
+            <p>
+              The smaller telescope framed the entire vehicle as planned. With direct coupling, focal length and sensor size determine framing. I had estimated this in the <a href="02-telescope-remote-capture.html#requirements">telescope setup study</a> and could now check the wider view against the close-up setup.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="final-setup" data-search-title="7. Recording one scene with two sensors">
+            <h3>7. Recording one scene with two sensors</h3>
+            <p>
+              After aligning and focusing both telescopes, we checked the camera feeds and trigger connections. A beam splitter divided the incoming light between the two sensors for simultaneous DVS and CIS capture.
+            </p>
+            <h4>Matching the ROI to pixel pitch</h4>
+            <p>
+              The DVS recorded at 960 × 720. The CIS pixel pitch was about half that of our DVS, so I doubled the pixel count on each axis to cover the same physical sensor area. I set the CIS region of interest to 1920 × 1440 and recorded both views through the splitter.
+            </p>
+            <div class="launch-photo-grid">
+              <figure class="doc-figure"><a href="../../../assets/dataset/nuriho/8.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/8.jpg" alt="Completed Nuri observation setup" loading="lazy" /></a><figcaption>Final setup with both telescopes, cameras, laptop, and function generator.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/dataset/nuriho/9.jpg" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/nuriho/9.jpg" alt="Checking both feeds beside the generator" loading="lazy" /></a><figcaption>Checking the live image in Viewer after connecting the equipment.</figcaption></figure>
+            </div>
+            <p>
+              We recorded the pad and ascent. The two distant marks from the landscape photo were now large enough to study the airframe and exhaust.
+            </p>
+            <p>
+              Side by side, the white region on the CIS separated into distinct nozzle plumes on the DVS. We could follow changes in combustion as well as the vehicle’s motion.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="video-production" data-search-title="8. Accumulating events and producing 4K video">
+            <h3>8. Accumulating events and producing 4K video</h3>
+            <p>
+              I processed the 2,000 fps DVS and 100 fps CIS recordings. I accumulated events into visible frames and placed them beside the CIS footage, exporting at 4K and 60 fps to retain fine detail.
+            </p>
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead><tr><th>Parameter</th><th>Capture and production settings</th><th>Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td>DVS capture</td><td>960×720 · 2000 FPS</td><td>NRV DVS resolution and rate</td></tr>
+                  <tr><td>CIS capture</td><td>1920×1440 · 100 FPS</td><td>ROI selected for pixel pitch and recording rate</td></tr>
+                  <tr><td>Published video</td><td>4K · 60 FPS</td><td>Resolution and rate of the side-by-side export</td></tr>
+                  <tr><td>Postproduction</td><td>Processed and edited by me</td><td>Combined DVS and CIS views</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The left view emphasizes motion and changing flames. The right provides the vehicle and background context. The two opening clips use this layout at a resolution high enough to inspect small flame contours.
+            </p>
+            <figure class="doc-figure launch-wide-photo">
+              <div class="launch-frame-crop"><img src="../../../assets/dataset/nuriho/launch-video-frame.jpg" alt="DVS flame contours on the left and saturated CIS plume on the right" loading="lazy" /></div>
+              <figcaption>Ascent frame: visible exhaust contours on the DVS at left, white saturation on the CIS at right.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="lessons" data-search-title="9. Lessons for the next dataset">
+            <h3>9. Lessons for the next dataset</h3>
+            <p>
+              Collecting a useful dataset meant choosing the site, rehearsing, and retesting connections as well as matching field of view, trigger inputs, storage bandwidth, and operating conditions.
+            </p>
+            <p>
+              The 4SE framing confirmed the field-of-view calculation. The rehearsal helped us adjust the trigger voltage and software, and matching sensor areas required setting the ROI from the pixel pitch. Working through the setup together showed us what could only be verified on site.
+            </p>
+            <p>
+              I took the project from recorder improvements, optics, and adapters to field capture and finished video. Seeing individual plumes in the DVS where the CIS was saturated made the reason for using an event camera especially tangible.
+            </p>
+            <p>
+              I applied these lessons to a driving dataset combining events, LiDAR, and RGB. For moving scenes, the next rehearsal must check mounting, signals, synchronization, and storage together before recording.
+            </p>
+          </section>
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a class="current" href="03-launch-dvs-cis-capture.html" aria-current="page">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <div class="bottom-author">by jy</div>
+          <footer class="page-footer"><span>Jay Tech Notes · Event camera datasets</span></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

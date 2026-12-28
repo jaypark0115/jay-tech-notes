@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="I extended our tracker to control a Crazyflie." />
+    <meta property="og:title" content="Second four-camera motion capture prototype — Jay Tech Notes" />
+    <meta property="og:description" content="Second four-camera motion capture prototype — Jay Tech Notes" />
+    <meta property="og:image" content="https://jaypark0115.github.io/jay-tech-notes/assets/drone-mocap-second-implementation.png" />
+    <title>Second four-camera motion capture prototype — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260930-path-flight" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/planned/03-mocap-second-implementation.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/planned/03-mocap-second-implementation.html" />
+  </head>
+  <body class="planned-detail-page drone-mocap-page mocap-second-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/planned/03-mocap-second-implementation.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>LED motion capture for drones</span>
+            <div class="kicker-actions"><span class="draft-label">Second prototype</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#drone-motion-capture">Back to the drone project</a>
+          <nav class="chapter-switcher" aria-label="LED motion capture articles">
+            <span class="chapter-switcher-label">Drone research series</span>
+            <div>
+              <a href="01-led-motion-capture-drone.html">1. Research plan</a>
+              <a href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+              <a class="current" href="03-mocap-second-implementation.html" aria-current="page">3. Second four-camera prototype</a>
+              <a href="04-mocap-flight-validation.html">4. Flight control and accuracy tests</a>
+            </div>
+          </nav>
+
+          <h1>Second prototype: four-camera flight control</h1>
+          <p class="lead">
+            I extended our tracker to control a Crazyflie. I selected and assembled the aircraft, fitted IR markers, and fed 3D positions back to the onboard controller for hover and trajectory tracking. This article connects the vision, communications, and control paths.
+          </p>
+
+          <figure class="doc-figure mocap-demo-figure mocap-v2-video mocap-v2-path-video">
+            <div class="mocap-video">
+              <iframe src="https://www.youtube.com/embed/ytdF98-wu0A" title="Drone path following with four IR cameras" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <figcaption>
+              A trajectory tracking flight using position feedback from four IR cameras.
+              <a href="https://www.youtube.com/shorts/ytdF98-wu0A" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+            </figcaption>
+          </figure>
+
+          <figure class="doc-figure mocap-demo-figure mocap-v2-video">
+            <div class="mocap-video">
+              <iframe src="https://www.youtube.com/embed/WfmFeZM3hkg" title="Crazyflie hover using IR tracking" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <figcaption>
+              Hover test using the same position feedback to hold the center.
+              <a href="https://www.youtube.com/watch?v=WfmFeZM3hkg" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+            </figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="from-board-to-drone" data-search-title="1. From checkerboard tracking to flight control">
+            <h3>1. From checkerboard tracking to flight control</h3>
+            <p>
+              The first prototype calibrated the cameras, set an origin, and plotted a checkerboard trail. For flight we added a feedback path. The Jetson estimates position and transmits it wirelessly. The Crazyflie adjusts attitude and motor outputs to reduce the difference between measured and commanded positions.
+            </p>
+            <p>
+              A calibration or origin error now affects the state used for control. Communication or estimation latency makes the controller respond to an old position even if the camera measurement was correct. We traced vision, transforms, BLE, control, and logging together.
+            </p>
+            <ol class="thesis-process-list">
+              <li><strong>Observe</strong><span>Four OV9281 cameras observe the IR LEDs on the same capture cycle.</span></li>
+              <li><strong>Estimate</strong><span>The Jetson detects LED points and uses calibration to compute 3D position and orientation.</span></li>
+              <li><strong>Transmit</strong><span>Send external position to the Crazyflie estimator over BLE.</span></li>
+              <li><strong>Control</strong><span>The onboard controller holds the target while the Jetson logs commands, state, and trajectory.</span></li>
+            </ol>
+            <figure class="doc-figure mocap-v2-compact-photo mocap-v2-aruco-photo">
+              <a href="../../../assets/drone-mocap-aruco-board.jpg"><img src="../../../assets/drone-mocap-aruco-board.jpg" alt="ArUco reference board" width="2169" height="2209" loading="lazy" /></a>
+              <figcaption>We checked camera geometry and reference coordinates with checkerboard and ArUco targets, then reused the calibration for IR tracking.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="drone-assembly" data-search-title="2. Selecting and assembling the aircraft">
+            <h3>2. Selecting and assembling the aircraft</h3>
+            <p>
+              I chose a Crazyflie 2.1+ and Active Marker Deck for indoor flight, BLE support, and an onboard estimator that accepts external position. I assembled the motors, propellers, battery, and deck, then checked LED placement and the forward axis before connecting the tracker.
+            </p>
+            <p>
+              I checked each motor and propeller direction, battery and deck retention, and agreement between physical and software axes. A mismatch can turn a corrective command into motion in the wrong direction. I kept the same convention in the transforms and logs.
+            </p>
+            <figure class="doc-figure mocap-v2-standard-figure">
+              <div class="figure-grid mocap-v2-gallery mocap-v2-gallery-four">
+                <a href="../../../assets/drone-assembly-parts.jpg"><img src="../../../assets/drone-assembly-parts.jpg" alt="Unassembled drone components" width="3243" height="1660" loading="lazy" /></a>
+                <a href="../../../assets/drone-assembly-frame.jpg"><img src="../../../assets/drone-assembly-frame.jpg" alt="Installing motors on the frame" width="2268" height="2203" loading="lazy" /></a>
+                <a href="../../../assets/drone-assembly-propellers.jpg"><img src="../../../assets/drone-assembly-propellers.jpg" alt="Matching propellers to motor direction" width="4032" height="2057" loading="lazy" /></a>
+                <a href="../../../assets/drone-assembly-active-marker.jpg"><img src="../../../assets/drone-assembly-active-marker.jpg" alt="Assembled aircraft with marker deck" width="2528" height="2264" loading="lazy" /></a>
+              </div>
+              <figcaption>Assembly from the parts check through motor and propeller orientation, battery, and Active Marker Deck.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="system-architecture" data-search-title="3. Connecting cameras, Jetson, and aircraft">
+            <h3>3. Connecting cameras, Jetson, and aircraft</h3>
+            <p>
+              The camera array sends four views through the CamArray HAT over MIPI CSI-2 to the Jetson. The Jetson processes frames, computes position, logs experiments, and exchanges commands, positions, and status with the drone over BLE. A networked PC displays the feeds, measured position, planned path, and flight state in a browser.
+            </p>
+            <figure class="doc-figure mocap-v2-compact-photo mocap-v2-hardware-photo">
+              <a href="../../../assets/drone-mocap-system-hardware.jpg"><img src="../../../assets/drone-mocap-system-hardware.jpg" alt="Camera array, Jetson, drone, and monitor" width="2655" height="1895" loading="lazy" /></a>
+              <figcaption>Camera array, Jetson, aircraft, and monitoring PC operating together.</figcaption>
+            </figure>
+            <figure class="doc-figure diagram-figure">
+              <a href="../../../assets/drone-mocap-system-architecture.png"><img src="../../../assets/drone-mocap-system-architecture.png" alt="Hardware block diagram" width="2624" height="1459" loading="lazy" /></a>
+              <figcaption>Images reach the Jetson by cable. Positions and commands reach the drone over BLE. The cameras observe the markers again, closing the loop.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="four-camera-pose" data-search-title="4. Recovering pose from four synchronized images">
+            <h3>4. Recovering pose from four synchronized images</h3>
+            <p>
+              The B0267 sends the Jetson <strong>one 5120 × 800 composite frame</strong> containing four horizontal 1280 × 800 views. The app splits them and assigns a common
+              <code>capture_cycle_id</code> and capture time. All four observations for a pose come from the same exposure cycle.
+            </p>
+            <div class="mocap-v2-flow" aria-label="Position estimation from synchronized views">
+              <article><span>01</span><strong>Synchronized capture</strong><p>CamArray combines four monochrome images.</p></article>
+              <article><span>02</span><strong>Split the channels</strong><p>Extract four 1280 × 800 views from the 5120 × 800 input.</p></article>
+              <article><span>03</span><strong>Detect IR LEDs</strong><p>Find bright points and match the Active Marker layout.</p></article>
+              <article><span>04</span><strong>Combine views</strong><p>Use calibrated observations to estimate 3D position and orientation.</p></article>
+              <article><span>05</span><strong>Transform and transmit</strong><p>Convert world coordinates to a flight frame relative to the starting point for logging, display, and BLE.</p></article>
+            </div>
+            <p>
+              Ambient lights and reflections can look like markers. I manually tuned the <strong>exposure and analog gain</strong> of all four cameras to retain clear LEDs against a dark background. I logged the settings, capture cycles, detections, and valid camera count for comparison with the position records.
+            </p>
+            <p>
+              These frames come from one instant in a 45 fps rotation test. As the vehicle turns, the three bright points change their relative arrangement in each image. We match that geometry across cameras before estimating pose rather than tracking only the brightest pixel.
+            </p>
+            <figure class="doc-figure mocap-v2-ir-contact-figure">
+              <a class="mocap-v2-ir-contact-crop" href="../../../assets/drone-active-marker-4camera-contact-sheet.jpg" aria-label="Open the full 45 fps recording">
+                <img src="../../../assets/drone-active-marker-4camera-contact-sheet.jpg" alt="Four views of three IR LEDs at 45 fps" width="1280" height="3400" loading="lazy" />
+              </a>
+              <figcaption>Synchronized CAM0–CAM3 views of the three LEDs. Select the image to open the complete rotation recording.</figcaption>
+            </figure>
+            <p>
+              A single image point cannot establish 3D position. We only accept a pose when enough calibrated views agree in the same cycle. The local frame uses the flight origin and axis directions so the web plot, log, and external position share a reference.
+            </p>
+            <figure class="doc-figure diagram-figure program-diagram-figure">
+              <a href="../../../assets/drone-mocap-program-diagram.png"><img src="../../../assets/drone-mocap-program-diagram.png" alt="Jetson acquisition, pose, web, BLE, and recording modules" width="4930" height="2850" loading="lazy" /></a>
+              <figcaption>Software modules for web requests, capture, pose estimation, BLE flight, status, and logging.</figcaption>
+            </figure>
+            <h4>Module boundaries for collaboration</h4>
+            <p>
+              We separated capture and estimation, pose transfer, flight state, path execution, and the web interface. We agreed on shared data formats and reviewed each change and its test results in GitHub pull requests before integration.
+            </p>
+            <pre class="mocap-v2-file-tree" aria-label="Motion capture source tree"><code>drone_mocap/
+├─ runtime.py                 Synchronized frame processing and Active Marker pose estimation
+├─ pose_ipc.py                Pass the most recent valid pose to the flight process
+├─ flight_session.py          Manage preparation, takeoff, flight, and landing
+├─ round_trip.py              Execute point-to-point and round-trip paths
+├─ processes/
+│  ├─ capture.py              Manage camera and motion capture workers
+│  └─ crazyflie.py            Manage the Crazyflie BLE worker
+└─ webapp/
+   ├─ round_trip_experiment.py  Start, stop, and monitor experiments on the web
+   └─ routes/sessions.py        Recording session API</code></pre>
+            <p class="mocap-v2-code-note">
+              For example, <code>runtime.py</code> processes the four views sharing a <code>capture_cycle_id</code> to estimate pose, then <code>pose_ipc.py</code> passes on the latest result. The controller consumes it while the browser displays state and logs for the same experiment. Clear interfaces let us develop independently and test the integrated path.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="monitoring-ui" data-search-title="5. Monitoring tracking and control together">
+            <h3>5. Monitoring tracking and control together</h3>
+            <p>
+              I retained calibration, origin setup, and tracking but reorganized the display around an experiment. From one screen I can check marker visibility, the estimated 3D position, and whether the aircraft is responding.
+            </p>
+            <p>
+              The planned route is faint and the measured trajectory bright white. BLE status and the current phase appear alongside them. After landing I can compare what I saw with the trajectory and aircraft logs from that session.
+            </p>
+            <figure class="doc-figure current-ui-figure mocap-v2-standard-figure">
+              <a href="../../../assets/drone-mocap-current-ui.png"><img src="../../../assets/drone-mocap-current-ui.png" alt="Planned and measured paths in Closed-Loop Flight" width="2880" height="1438" loading="lazy" /></a>
+              <figcaption>Closed-Loop Flight shows the cameras, target route, measured 3D path, and aircraft state.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="closed-loop-control" data-search-title="6. External position feedback">
+            <h3>6. External position feedback</h3>
+            <p>
+              Feeding measurements back into the command path creates a <strong>closed-loop controller</strong>. <code>runtime.py</code> provides world coordinates. We transform them to the local flight frame and send the latest position over BLE. The onboard estimator combines it with accelerometer and gyroscope data to estimate motion and reduce position error.
+            </p>
+            <p>
+              Position error first determines the desired velocity. The controller then calculates roll and pitch to produce that velocity and adjusts all four motors to track the requested attitude. If the drone is pushed sideways, it commands a return velocity and tilt before changing thrust. This cascade lets us inspect each response separately.
+            </p>
+            <div class="result-band mocap-v2-result-band">
+              <article><span>01 · Position error</span><strong>Target minus estimate</strong><small>Find the direction and magnitude of displacement</small></article>
+              <article><span>02 · Desired velocity</span><strong>Direction and speed</strong><small>Choose the motion needed to return</small></article>
+              <article><span>03 · Desired attitude</span><strong>Roll and pitch</strong><small>Calculate the tilt needed for that motion</small></article>
+              <article><span>04 · Motor control</span><strong>Individual outputs</strong><small>Drive four motors to track the commanded attitude</small></article>
+            </div>
+            <p>
+              I recorded the target, optical measurement, onboard position and orientation estimates, and flight phase in one session. We tested takeoff, holding the center, and controlled landing before extending the same feedback to multi-point routes.
+            </p>
+            <p>
+              The controller advances through targets in sequence while the cameras update the position. The opening video shows this loop in flight. Comparing planned and measured traces was the next step in assessing accuracy and repeatability.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="cage-and-camera-case" data-search-title="7. Building the cage and camera mounts">
+            <h3>7. Building the cage and camera mounts</h3>
+            <p>
+              We assembled a protective frame for repeated flight tests and chose mounts that would retain relative camera orientations. We exchanged dimensions, photos, and tracking results across the mechanical and software work, then reviewed code changes in pull requests.
+            </p>
+            <figure class="doc-figure mocap-v2-standard-figure">
+              <div class="figure-grid mocap-v2-gallery mocap-v2-gallery-three">
+                <a href="../../../assets/drone-cage-build-1.jpg"><img src="../../../assets/drone-cage-build-1.jpg" alt="Joining PVC at a cage corner" width="2614" height="3183" loading="lazy" /></a>
+                <a href="../../../assets/drone-cage-build-2.jpg"><img src="../../../assets/drone-cage-build-2.jpg" alt="Checking mounts during assembly" width="3000" height="3648" loading="lazy" /></a>
+                <a href="../../../assets/drone-cage-build-3.jpg"><img src="../../../assets/drone-cage-build-3.jpg" alt="Camera mounting plate" width="2555" height="2474" loading="lazy" /></a>
+              </div>
+              <figcaption>Checking camera positions during cage assembly.</figcaption>
+            </figure>
+
+            <h4>Starting from the actual PCB</h4>
+            <p>
+              I measured the OV9281 PCB, lens protrusion, components on both faces, and ribbon-cable clearances. I shared a full-scale CAD model with the team and compared printed cases, covers, and pipe mounts with the board to refine holes and cable access.
+            </p>
+            <figure class="doc-figure mocap-v2-cad-figure">
+              <div class="figure-grid mocap-v2-gallery mocap-v2-cad-grid">
+                <a href="../../../assets/drone-camera-pcb-cad-1.png"><img src="../../../assets/drone-camera-pcb-cad-1.png" alt="OV9281 board and lens CAD" width="1400" height="1200" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-pcb-cad-2.png"><img src="../../../assets/drone-camera-pcb-cad-2.png" alt="Front PCB view" width="1400" height="1200" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-pcb-cad-3.png"><img src="../../../assets/drone-camera-pcb-cad-3.png" alt="Rear PCB view" width="1400" height="1200" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-pcb-cad-4.png"><img src="../../../assets/drone-camera-pcb-cad-4.png" alt="Lens height in profile" width="1400" height="1200" loading="lazy" /></a>
+              </div>
+              <figcaption>Front, rear, and side views of the dimensioned model.</figcaption>
+            </figure>
+            <p>
+              The full-scale model and render-to-hardware comparisons are in the
+              <a href="https://github.com/jaypark0115/ov9281-camera-module-3d-model" target="_blank" rel="noopener noreferrer">OV9281 Camera Module 3D Reference Model repository</a>.
+            </p>
+            <h4>Checking the printed reference against the real module</h4>
+            <p>
+              I first printed a dummy matching the board outline, holes, and lens height. Comparing all three views checked dimensional accuracy after printing. The dummy let us test mounts without repeatedly detaching a working camera.
+            </p>
+            <figure class="doc-figure mocap-v2-prototype-figure">
+              <div class="figure-grid mocap-v2-gallery mocap-v2-comparison-grid">
+                <a href="../../../assets/drone-camera-case-prototype-1.jpg"><img src="../../../assets/drone-camera-case-prototype-1.jpg" alt="Real and printed OV9281 modules" width="1493" height="2822" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-case-prototype-6.jpg"><img src="../../../assets/drone-camera-case-prototype-6.jpg" alt="Rear component clearances" width="2223" height="1303" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-case-prototype-7.jpg"><img src="../../../assets/drone-camera-case-prototype-7.jpg" alt="Comparison of lens heights" width="2056" height="662" loading="lazy" /></a>
+              </div>
+              <figcaption>Front, rear, and side comparisons of the real module and printed reference.</figcaption>
+            </figure>
+
+            <h4>Case body and cover</h4>
+            <p>
+              After checking dimensions I made a body and rear cover with a lens opening, four mounting holes, and a cable exit. I checked that the lid did not press on the PCB. A separate cage clamp would hold orientation while allowing removal for service.
+            </p>
+            <figure class="doc-figure mocap-v2-case-figure">
+              <div class="figure-grid mocap-v2-gallery mocap-v2-case-grid">
+                <a href="../../../assets/drone-camera-case-prototype-2.jpg"><img src="../../../assets/drone-camera-case-prototype-2.jpg" alt="PCB, case, lid, and fasteners" width="2268" height="4032" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-case-prototype-3.jpg"><img src="../../../assets/drone-camera-case-prototype-3.jpg" alt="Lens opening and mounting holes" width="1318" height="1722" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-case-prototype-4.jpg"><img src="../../../assets/drone-camera-case-prototype-4.jpg" alt="Printed case and rear cover" width="1304" height="1507" loading="lazy" /></a>
+                <a href="../../../assets/drone-camera-case-prototype-5.jpg"><img src="../../../assets/drone-camera-case-prototype-5.jpg" alt="Case with cover installed" width="2095" height="1807" loading="lazy" /></a>
+              </div>
+              <figcaption>The case, cover, and attachment hardware shown separately from the reference model.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="next-step" data-search-title="8. Longer flights and accuracy in the final rig">
+            <h3>8. Longer flights and accuracy in the final rig</h3>
+            <p>
+              At this stage we had demonstrated the full path from multicamera tracking to flight. We planned to refine trajectory generation and transitions, fly longer routes, document the software, and release the code.
+            </p>
+            <p>
+              The next tests called for recalibration after installation, reference measurements of accuracy and repeatability, and comparison of longer trajectories, response times, and reproducibility for the thesis.
+            </p>
+            <div class="mocap-v2-next-grid" aria-label="Next development steps">
+              <article><span>01</span><strong>Flight tracking</strong><p>Refine route generation and transitions, then fly longer paths.</p></article>
+              <article><span>02</span><strong>Code release</strong><p>Document and publish the software architecture and implementation.</p></article>
+              <article><span>03</span><strong>Installation and evaluation</strong><p>Recalibrate in the cage and quantify positioning and trajectory accuracy.</p></article>
+            </div>
+            <p>We subsequently completed the installation and flight controller and tested them at the Gyeonggi XR Center. See <a href="04-mocap-flight-validation.html">Part 4: Flight control and motion capture accuracy</a>.</p>
+          </section>
+
+          <p class="bottom-author">by jy</p>
+          <nav class="article-pager" aria-label="Drone article navigation">
+            <a class="pager-link pager-prev" href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+            <a class="pager-link pager-next" href="04-mocap-flight-validation.html">4. Flight control and accuracy tests</a>
+          </nav>
+          <footer class="page-footer"><span>Undergraduate research log</span><a href="#top">Back to top</a></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

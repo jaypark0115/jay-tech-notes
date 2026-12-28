@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The bridge converts AXI requests into APB setup and access phases." />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>AXI-to-APB bridge design and verification — SoC and FPGA notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/soc/07-axi-to-apb-bridge.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/soc/07-axi-to-apb-bridge.html" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/soc/07-axi-to-apb-bridge.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>SoC and FPGA study notes</span>
+            <div class="kicker-actions"><span class="draft-label">Soongsil undergraduate research internship</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#hardware-notes">Back to SoC and FPGA notes</a>
+          <nav class="chapter-switcher" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a class="current" href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <h1>4. Designing and verifying an AXI-to-APB bridge</h1>
+          <p class="lead">
+            The bridge converts AXI requests into APB setup and access phases. For the final project I implemented the AXI-facing <code>Axi2Apb</code> module, a four-register <code>ApbSlave</code>, a top-level wrapper, and an AXI master testbench.
+          </p>
+          <div class="scope-note">
+            <strong>Key questions</strong>
+            <span>Why bridge the buses? How do AW/W/B and AR/R map to PSEL/PENABLE/PREADY? How do the state machines and tests work?</span>
+          </div>
+
+          <section class="doc-section searchable-section" id="bridge-definition" data-search-title="4.1 Why a bridge?">
+            <h3>4.1 Why a bridge?</h3>
+            <p>
+              A CPU or DMA engine may issue AXI transactions while UARTs, I²C controllers, timers, and control registers use APB. A bridge lets the AXI master access those peripherals.
+            </p>
+            <p>
+              AXI write address, data, and response are separate. APB requires ordered setup and access phases. The bridge FSM must decide when to accept each AXI channel and when to drive each APB phase.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI-to-APB bridge interface</div>
+              <img src="../../../assets/soongsil-pdf-bridge-block-main.png" alt="AXI-to-APB bridge interface" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Write FSM / Read FSM</div>
+              <img src="../../../assets/soongsil-fsm-whiteboard.jpg" alt="Write FSM / Read FSM" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Write FSM / Read FSM</div>
+              <img src="../../../assets/soongsil-pdf-bridge-fsm.png" alt="Write FSM / Read FSM" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="spec" data-search-title="4.2 Project specification">
+            <h3>4.2 Project specification</h3>
+            <p>
+              The exercise used 32-bit data, single-beat transactions, and OKAY (2'b00) responses. The peripheral contains four registers at offsets 0x0000, 0x0004, 0x0008, and 0x000C.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Block</th><th>Role</th><th>Implementation</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Axi2Apb.v</td><td>Accept AXI requests and drive APB as master</td><td>Read/write FSMs, address and data latches, PSEL/PENABLE/PWRITE/PADDR/PWDATA generation</td></tr>
+                  <tr><td>ApbSlave.v</td><td>APB target register bank</td><td>Registers rA–rD, a single-cycle PREADY, read mux, and write commit</td></tr>
+                  <tr><td>Prj_Axi_Top.v</td><td>Connect bridge and peripheral</td><td>External AXI ports and internal APB wires</td></tr>
+                  <tr><td>TbTop_Prj_Axi.v</td><td>AXI master model testbench</td><td>Read/write tasks, handshake timeouts, responses, and readback</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="write-fsm" data-search-title="write FSM">
+            <h3>4.3 Converting an AXI write</h3>
+            <p>
+              One APB write serves the AW, W, and B channels.
+              <code>Axi2Apb.v</code> uses this write sequence: <code>xW_Idle → xW_AwReady → xW_WValid → xW_Setup → xW_Enable → xW_BValid</code>. AW captures the address and W captures data. Setup drives PSEL, PWRITE, PADDR, and PWDATA. Access asserts PENABLE. When the peripheral asserts PREADY, the bridge returns the B response.
+            </p>
+            <ol class="sequence-list">
+              <li><strong>xW_AwReady:</strong> Pulse AWREADY in response to AWVALID and latch the address.</li>
+              <li><strong>xW_WValid:</strong> Accept WVALID/WLAST/WDATA with a WREADY pulse.</li>
+              <li><strong>xW_Setup:</strong> Setup: PSEL=1, PENABLE=0, PWRITE=1. Drive PADDR and PWDATA.</li>
+              <li><strong>xW_Enable:</strong> Access: assert PENABLE and wait for iPREADY.</li>
+              <li><strong>xW_BValid:</strong> Return BVALID/BRESP after completion and wait for BREADY.</li>
+            </ol>
+            <div class="rtl-card">
+              <span>Axi2Apb.v: write states and transitions</span>
+              <pre><code>localparam [2:0]
+  xW_Idle    = 3'd0,
+  xW_AwReady = 3'd1,
+  xW_WValid  = 3'd2,
+  xW_Setup   = 3'd3,
+  xW_Enable  = 3'd4,
+  xW_BValid  = 3'd5;
+
+case (rWrCurState)
+  xW_Idle:    rWrNxtState = xW_AwReady;
+  xW_AwReady: if (wAwFire) rWrNxtState = xW_WValid;
+  xW_WValid:  if (wWFire)  rWrNxtState = xW_Setup;
+  xW_Setup:   rWrNxtState = xW_Enable;
+  xW_Enable:  if (iPREADY) rWrNxtState = xW_BValid;
+  xW_BValid:  if (wBFire)  rWrNxtState = xW_Idle;
+endcase</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI write to APB write timing</div>
+              <img src="../../../assets/soongsil-pdf-bridge-write-timing.png" alt="AXI write to APB write timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="read-fsm" data-search-title="read FSM">
+            <h3>4.4 Converting an AXI read</h3>
+            <p>
+              The read FSM connects AR and R to an APB transfer in this sequence: <code>xR_Idle → xR_ArReady → xR_Setup → xR_Enable → xR_RValid</code>. AR captures the address. The bridge generates setup and access, passes PRDATA to RDATA, and holds RVALID until RREADY.
+            </p>
+            <ol class="sequence-list">
+              <li><strong>xR_ArReady:</strong> Pulse ARREADY in response to ARVALID and latch the address.</li>
+              <li><strong>xR_Setup:</strong> Setup: PSEL=1, PENABLE=0, PWRITE=0. Drive PADDR.</li>
+              <li><strong>xR_Enable:</strong> Access: assert PENABLE and wait for iPREADY.</li>
+              <li><strong>xR_RValid:</strong> Return PRDATA on RDATA with RVALID, RLAST, and RRESP.</li>
+              <li><strong>R handshake:</strong> On RREADY, complete the read and return to idle.</li>
+            </ol>
+            <div class="rtl-card">
+              <span>Axi2Apb.v: read states and transitions</span>
+              <pre><code>localparam [2:0]
+  xR_Idle    = 3'd0,
+  xR_ArReady = 3'd1,
+  xR_Setup   = 3'd2,
+  xR_Enable  = 3'd3,
+  xR_RValid  = 3'd4;
+
+case (rRdCurState)
+  xR_Idle:    rRdNxtState = xR_ArReady;
+  xR_ArReady: if (wArFire) rRdNxtState = xR_Setup;
+  xR_Setup:   rRdNxtState = xR_Enable;
+  xR_Enable:  if (iPREADY) rRdNxtState = xR_RValid;
+  xR_RValid:  if (wRFire)  rRdNxtState = xR_Idle;
+endcase</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI read to APB read timing</div>
+              <img src="../../../assets/soongsil-pdf-bridge-read-timing.png" alt="AXI read to APB read timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="ready-pulse" data-search-title="4.5 READY pulses and the APB peripheral">
+            <h3>4.5 READY pulses and the APB peripheral</h3>
+            <p>
+              The exercise uses one-cycle READY pulses after VALID has been held for a specified time.
+              <code>AWREADY</code> pulses on AWVALID cycle two, <code>WREADY</code> on WVALID cycle three, and
+              <code>ARREADY</code> on ARVALID cycle two. The testbench holds VALID accordingly.
+            </p>
+            <div class="rtl-card">
+              <span>Axi2Apb.v: READY generation</span>
+              <pre><code>wire wAwReadyPulse = (rWrCurState == xW_AwReady)
+                   && iS_AwValid && (rAwVcnt == 2'd1); // 2nd AWVALID
+wire wWReadyPulse  = (rWrCurState == xW_WValid)
+                   && iS_WValid  && (rWVcnt  == 2'd2); // 3rd WVALID
+wire wArReadyPulse = (rRdCurState == xR_ArReady)
+                   && iS_ArValid && (rArVcnt == 2'd1); // 2nd ARVALID
+
+wire wAwFire = iS_AwValid && oS_AwReady;
+wire wWFire  = iS_WValid  && oS_WReady;
+wire wArFire = iS_ArValid && oS_ArReady;</code></pre>
+            </div>
+            <p>
+              Counters implement the testbench’s deliberate VALID delays. Pulsing READY on the specified cycle reproduces the timing diagrams and makes each acceptance edge easy to identify.
+            </p>
+            <div class="rtl-card">
+              <span>Axi2Apb.v - APB output logic</span>
+              <pre><code>if (rWrCurState == xW_Setup) begin
+  oPSEL    = 1'b1;
+  oPENABLE = 1'b0;
+  oPWRITE  = 1'b1;
+  oPADDR   = rWrAddr[15:0];
+  oPWDATA  = rWrData;
+end else if (rWrCurState == xW_Enable) begin
+  oPSEL    = 1'b1;
+  oPENABLE = 1'b1;
+  oPWRITE  = 1'b1;
+  oPADDR   = rWrAddr[15:0];
+  oPWDATA  = rWrData;
+end</code></pre>
+            </div>
+            <p>
+              <code>ApbSlave.v</code> recognizes completion on <code>PSEL & PENABLE & PREADY</code>. PREADY pulses during access and only then commits writes. The read path uses <code>PADDR[5:2]</code> to select offsets 0x0, 0x4, 0x8, or 0xC.
+            </p>
+            <div class="rtl-card">
+              <span>ApbSlave.v: write commit and read mux</span>
+              <pre><code>wire wSetup  = iPSEL & ~iPENABLE;
+wire wEnable = iPSEL &  iPENABLE;
+
+if (wEnable && iPWRITE && oPREADY) begin
+  case (iPADDR[5:2])
+    4'h0: rA <= iPWDATA;
+    4'h1: rB <= iPWDATA;
+    4'h2: rC <= iPWDATA;
+    4'h3: rD <= iPWDATA;
+  endcase
+end
+
+always @(*) begin
+  case (iPADDR[5:2])
+    4'h0: oPRDATA = rA;
+    4'h1: oPRDATA = rB;
+    4'h2: oPRDATA = rC;
+    4'h3: oPRDATA = rD;
+    default: oPRDATA = 32'h0;
+  endcase
+end</code></pre>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="verification" data-search-title="Verification">
+            <h3>4.6 Testbench and verification</h3>
+            <p>
+              AXI master tasks automate the test. Writes hold AWVALID for two cycles and WVALID/WLAST/WDATA for three. Reads hold ARVALID for two cycles and pulse RREADY after RVALID and a programmed delay.
+            </p>
+            <p>
+              The testbench writes and reads all four registers. Missing handshakes, bad responses, or mismatched data produce errors. Success prints <code>PASS: 4REG write/read + timing OK</code>.
+            </p>
+            <div class="rtl-card">
+              <span>TbTop_Prj_Axi.v: AXI master tasks</span>
+              <pre><code>// write task: AWVALID 2 cycles, WVALID/WLAST/WDATA 3 cycles
+axi_write_shape(32'h7000_0000, 32'h7000_0000, 2, 2);
+axi_write_shape(32'h7000_0004, 32'h7000_0004, 2, 2);
+axi_write_shape(32'h7000_0008, 32'h7000_0008, 2, 2);
+axi_write_shape(32'h7000_000C, 32'h7000_000C, 2, 2);
+
+// read task: ARVALID for 2 cycles, pulse RREADY after RVALID
+axi_read_shape(32'h7000_0000, rd, 2, 2);
+if (rd !== 32'h7000_0000) $finish;
+
+$display("[%0t] PASS: 4REG write/read + timing OK", $time);</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI write converted to APB</div>
+              <img src="../../../assets/soongsil-axi-write-waveform.png" alt="AXI and APB write signals" />
+              <figcaption>I checked the setup signals and PENABLE after AW/W, then the B response after PREADY.</figcaption>
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">APB read returned over AXI</div>
+              <img src="../../../assets/soongsil-axi-read-waveform.png" alt="AXI and APB read signals" />
+              <figcaption>I checked setup and access after AR and verified PRDATA returned through RDATA with RVALID and RLAST.</figcaption>
+            </figure>
+            <div class="rtl-card">
+              <span>Prj2.log: final result</span>
+              <pre><code>[1145000] PASS: 4REG write/read + timing OK
+Simulation complete via $finish(1) at time 1245 NS</code></pre>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="meaning" data-search-title="4.7 What I learned">
+            <h3>4.7 What I learned</h3>
+            <p>
+              The challenge was reconciling different completion rules. AXI handshakes each channel separately. APB uses setup, access, and PREADY. The bridge stores addresses and data between phases and returns responses on the correct channel.
+            </p>
+            <p>
+              Building the entire register-access path helped me trace configuration, datapath control, handshakes, and readback in later systems involving sensors, FPGAs, and hosts.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a class="current" href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next bus articles">
+            <a class="pager-link pager-prev" href="06-axi-bus.html">Previous: AXI</a>
+            <a class="pager-link pager-next" href="../../index.html#hardware-notes">All SoC and FPGA notes</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>SoC and FPGA study notes</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

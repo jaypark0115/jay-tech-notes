@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Clean calibration data starts with a stable setup."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Capture setup — Calibration guide</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/calibration/03-capture-preparation.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/calibration/03-capture-preparation.html" />
+  </head>
+  <body>
+<div class="site-shell">
+<main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/calibration/03-capture-preparation.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Calibration guide</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Technical guide</span>
+
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html">Back to Jay Tech Notes</a>
+
+          <nav class="chapter-switcher" aria-label="Calibration chapters">
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+              <a class="current" href="03-capture-preparation.html" aria-current="page">3. Capture setup</a>
+              <a href="04-calibration-workflow.html">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <h1 id="capture-environment-and-preparation">
+            3. Capture setup
+          </h1>
+          <p class="lead">
+            Clean calibration data starts with a stable setup. Check the DVS, both monitors, the software, the physical dimensions of the pattern, and the camera mount before recording the blinking grid.
+          </p>
+
+          <div class="scope-note" role="note">
+            <strong>In this chapter</strong>
+            <span>
+              Equipment, software, physical spacing measurements, and monitor and camera placement.
+            </span>
+          </div>
+
+          <section
+            class="doc-section searchable-section"
+            id="required-equipment"
+            data-search-title="3.1 Equipment"
+          >
+            <h3>3.1 Equipment</h3>
+            <p>
+              Prepare the following items for mono or stereo capture. Together they keep the pattern visible and the event stream stable.
+            </p>
+
+            <div class="equipment-grid">
+              <article class="equipment-card">
+                <span>01</span>
+                <div>
+                  <h4>NRV DVS</h4>
+                  <p>Records ON and OFF events from the blinking target.</p>
+                </div>
+</article>
+              <article class="equipment-card">
+                <span>02</span>
+                <div>
+                  <h4>Control PC</h4>
+                  <p>Connects to the cameras and runs the recorder.</p>
+                </div>
+              </article>
+              <article class="equipment-card">
+                <span>03</span>
+                <div>
+                  <h4>Control monitor</h4>
+                  <p>Displays connection status, recording controls, and live events.</p>
+                </div>
+              </article>
+              <article class="equipment-card equipment-card-accent">
+                <span>04</span>
+                <div>
+                  <h4>Pattern monitor</h4>
+                  <p>Displays the blinking circle grid.</p>
+                </div>
+              </article>
+              <article class="equipment-card">
+                <span>05</span>
+                <div>
+                  <h4>Tripod or rigid mount</h4>
+                  <p>Prevents camera motion and vibration during recording.</p>
+                </div>
+              </article>
+              <article class="equipment-card">
+                <span>06</span>
+                <div>
+                  <h4>Ruler or measuring tool</h4>
+                  <p>Measures the physical spacing of the circles on the target monitor.</p>
+                </div>
+              </article>
+              <article class="equipment-card">
+                <span>07</span>
+                <div>
+                  <h4>Recording software</h4>
+                  <p>Saves the event stream for point selection and calibration.</p>
+                </div>
+              </article>
+            </div>
+
+            <div class="monitor-role-note">
+              <div>
+                <span>Control display</span>
+                <strong>Control monitor</strong>
+                <p>Operate the cameras, start and stop recording, and inspect events.</p>
+              </div>
+              <div>
+                <span>Calibration target</span>
+                <strong>Pattern monitor</strong>
+                <p>Show only the blinking grid, full screen, during capture.</p>
+              </div>
+            </div>
+
+            <p>
+              A dedicated monitor keeps camera controls, recording windows, and other interface elements clear of the target.
+            </p>
+
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Equipment layout</div>
+              <img
+                src="../../../assets/calibration-environment-layout.png"
+                alt="Control and target monitors, PC, and fixed stereo DVS"
+              />
+              <figcaption>
+                Here a fixed stereo pair records the pattern on a separate display. The connected camera is DELTA_Stereo, a stereo event camera under development.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="required-software-downloads"
+            data-search-title="3.2 Required software"
+          >
+            <h3>3.2 Required software</h3>
+            <p>
+              Download the pattern generator first. Automatic calibration starts inside DVS Viewer through the
+              <strong>Calibration</strong> button. If it is missing, update Viewer to a build that includes calibration. Chapter 4 covers capture, review, and computation.
+            </p>
+
+            <div class="download-list">
+              <article class="download-card">
+                <span class="download-type">Pattern display</span>
+                <h4>Blinking Circle Grid Generator</h4>
+                <p>
+                  Display the asymmetric blinking grid on the target monitor. The repository provides the download and instructions.
+                </p>
+                <a
+                  href="https://github.com/jaypark0115/blinking-circle-grid-for-dvs-calibration"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open Blinking Circle Grid Generator
+                </a>
+              </article>
+              <article class="download-card">
+                <span class="download-type">Viewer feature</span>
+                <h4>Calibration in DVS Viewer</h4>
+                <p>
+                  In Viewer, select <strong>Calibration</strong> to launch the app I built. Record segments, choose grid observations, and compute mono or stereo parameters.
+                </p>
+                <a
+                  href="https://github.com/nrvcorp/DVS_Viewer"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open nrvcorp/DVS_Viewer
+                </a>
+              </article>
+            </div>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="measuring-circle-spacing"
+            data-search-title="3.3 Measuring circle spacing"
+          >
+            <h3>3.3 Measuring circle spacing</h3>
+            <p>
+              The solver needs the physical center-to-center distance, not the generator’s pixel spacing. Display size, resolution, and scaling all affect it. Measure on the monitor you will use and repeat whenever the display setup changes.
+            </p>
+            <p>
+              A ruler is difficult to align precisely with a circle center. Measuring a single interval also magnifies reading errors. Instead, average the outside and inside spans across several circles and divide by the number of intervals.
+            </p>
+
+            <ol class="procedure-steps">
+              <li><span>1</span><p>Display the blinking grid on the target monitor.</p></li>
+              <li><span>2</span><p>Select the first and last circles in one row.</p></li>
+              <li><span>3</span><p>Measure between their outer edges.</p></li>
+              <li><span>4</span><p>Measure between their inner edges.</p></li>
+              <li><span>5</span><p>Average the two measurements to estimate the center-to-center span.</p></li>
+              <li><span>6</span><p>Count the intervals between the selected circles.</p></li>
+              <li><span>7</span><p>Divide the span by the interval count.</p></li>
+              <li><span>8</span><p>Enter the result as circle spacing.</p></li>
+            </ol>
+
+            <div class="formula-panel measurement-formula" aria-label="Circle spacing formula">
+              <div class="equation-row">
+                <span class="equation-name">center_to_center_distance</span>
+                <span class="equation-equals" aria-hidden="true">=</span>
+                <span class="equation-fraction">
+                  <span><span class="term-outer">outer_edge_distance</span> + <span class="term-inner">inner_edge_distance</span></span>
+                  <span>2</span>
+                </span>
+              </div>
+              <div class="equation-row">
+                <span class="equation-name">circle_spacing</span>
+                <span class="equation-equals" aria-hidden="true">=</span>
+                <span class="equation-fraction">
+                  <span>center_to_center_distance</span>
+                  <span class="term-intervals">number_of_intervals</span>
+                </span>
+              </div>
+            </div>
+
+            <figure class="doc-figure measurement-figure">
+              <div class="figure-label">Measurement example</div>
+              <img
+                src="../../../assets/circle-spacing-measurement-diagram.png"
+                alt="Inside and outside spans and interval count"
+              />
+              <figcaption>
+                Measure the inner and outer spans of two widely separated circles in the same row. Average them and divide by the number of intervals to obtain the spacing used by the solver.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="blinking-pattern-monitor-setup"
+            data-search-title="3.4 Setting up the pattern monitor"
+          >
+            <h3>3.4 Setting up the pattern monitor</h3>
+            <p>
+              Treat the display as a physical plane. Configure it first, then keep it fixed throughout the session.
+            </p>
+            <ul class="practical-list">
+              <li>Show the blinking grid full screen.</li>
+              <li>Use a flat panel. A curved screen violates the planar target model.</li>
+              <li>Check that no part of the grid is clipped.</li>
+              <li>Adjust diameter and spacing until each circle is distinct in the DVS view.</li>
+              <li>Secure the monitor during capture.</li>
+              <li>Keep windows, notifications, controls, and the pointer off the pattern.</li>
+            </ul>
+
+            <figure class="doc-figure monitor-setup-figure">
+              <div class="figure-label">Pattern display setup</div>
+              <img
+                src="../../../assets/pattern-monitor-setup-photo.png"
+                alt="Full-screen pattern on a flat panel"
+              />
+              <figcaption>
+                The entire asymmetric grid should be visible with no overlays or cursor.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="camera-placement"
+            data-search-title="3.5 Why the camera must stay still"
+          >
+            <h3>3.5 Why the camera must stay still</h3>
+            <p>
+              Secure the DVS to a tripod or rigid mount. The goal is to collect accurate reference observations for later measurement and reconstruction.
+            </p>
+            <p>
+              Shake creates brightness changes throughout the scene. Background events can mix with the pattern, distort the circles, and shift detected centers. Keep the camera, monitor, cables, and nearby objects still.
+            </p>
+            <p>
+              A DVS does not produce conventional frame exposure blur, but slight movement shifts the projection of a display pixel across sensor pixels. At circle boundaries this spreads event clusters and degrades center estimates.
+            </p>
+            <p>
+              Even when the final application involves motion, record the geometric reference under controlled, stable conditions.
+            </p>
+
+            <figure class="doc-figure">
+              <div class="figure-label">Mount stability</div>
+              <div class="figure-grid two-up fixation-comparison">
+                <div>
+                  <img
+                    src="../../../assets/unstable-camera-surrounding-events.png"
+                    alt="Background events from camera shake"
+                  />
+                  <span>Unstable: background events mix with the pattern.</span>
+                </div>
+                <div>
+                  <img
+                    src="../../../assets/stable-camera-clean-events.png"
+                    alt="Clean isolated dots in a stable capture"
+                  />
+                  <span>Stable: the circle responses remain distinct.</span>
+                </div>
+              </div>
+              <figcaption>
+                A loose mount makes background features visible and distorts the circles. A fixed mount gives cleaner data and more repeatable centers.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="capture-guidance"
+            data-search-title="3.6 Recommended capture conditions"
+          >
+            <h3>3.6 Recommended capture conditions</h3>
+            <p>
+              Keep the flat target, display settings, focus, zoom, resolution, and sensor settings fixed throughout a session. Between segments, move <strong>the camera and tripod together</strong> to vary the grid’s position, size, and tilt. Keep everything still while recording a segment.
+            </p>
+
+            <h4>One camera: mono calibration</h4>
+            <div class="capture-guidance-table-wrap">
+              <table class="capture-guidance-table">
+                <tbody>
+                  <tr><th scope="row">Image coverage</th><td>At least <strong>20%</strong>, preferably <strong>50–80%</strong> with the entire grid visible.</td></tr>
+                  <tr><th scope="row">Target angle</th><td>Record a frontal view at 0° and tilt by <strong>15–45°</strong> to the left, right, up, and down.</td></tr>
+                  <tr><th scope="row">Maximum tilt</th><td>About <strong>45° or less</strong>. Steeper views shrink the dots and make detection less reliable.</td></tr>
+                  <tr><th scope="row">Spatial distribution</th><td>Cover the center, all four sides, and all four corners.</td></tr>
+                  <tr><th scope="row">Distance</th><td>Mix near, medium, and far views around the intended working distance.</td></tr>
+                  <tr><th scope="row">Capture count</th><td>Record at least <strong>20</strong> distinct poses. If the new views extend coverage, aim for about <strong>40</strong> in total.</td></tr>
+                  <tr><th scope="row">Display target</th><td>Keep the whole pattern visible on a fixed flat panel, free of windows and prompts.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h4>Two cameras: stereo calibration</h4>
+            <div class="capture-guidance-table-wrap">
+              <table class="capture-guidance-table">
+                <tbody>
+                  <tr><th scope="row">Coverage per view</th><td>At least <strong>20%</strong> per camera, preferably <strong>40–70%</strong> with the entire grid visible.</td></tr>
+                  <tr><th scope="row">Shared visibility</th><td>Both cameras must detect the same complete grid in the same segment.</td></tr>
+                  <tr><th scope="row">Angles and positions</th><td>Distribute frontal and 15–45° tilted poses in all four directions across the center, edges, and corners of the common field of view.</td></tr>
+                  <tr><th scope="row">Distance</th><td>Vary the distance without changing the baseline or relative camera orientation.</td></tr>
+                  <tr><th scope="row">Capture count</th><td>Collect at least <strong>20</strong> distinct stereo segments. If both views remain valid, aim for about <strong>40 pairs</strong> in total.</td></tr>
+                  <tr><th scope="row">What must stay fixed</th><td>Keep the baseline and relative pose constant. Do not move the rig or display during a segment.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <figure class="doc-figure capture-guidance-figure">
+              <div class="figure-label">Vary size, tilt, and sensor region together</div>
+              <div class="figure-grid capture-guidance-grid">
+                <div><img src="../../../assets/calibration-guide/capture-poses-grid.png" alt="Target viewed from different directions" /><span>Capture several poses instead of repeating one frontal view.</span></div>
+                <div><img src="../../../assets/calibration-guide/capture-tilt-limit.png" alt="Tilts up to 45°" /><span>Combine frontal and tilted views up to about 45°.</span></div>
+                <div><img src="../../../assets/calibration-guide/capture-coverage-poses.png" alt="Grid poses across the field of view" /><span>Extend observations to the edges and corners.</span></div>
+              </div>
+              <figcaption>A series of identical centered views poorly constrains distortion, the principal point, and stereo geometry.</figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="capture-quality-checklist"
+            data-search-title="3.7 Capture checklist"
+          >
+            <h3>3.7 Capture checklist</h3>
+            <p>
+              Check the live events and the physical setup before each recording.
+            </p>
+            <ul class="capture-checklist">
+              <li>Can you see the complete grid?</li>
+              <li>Are the circles clearly separated?</li>
+              <li>Are both ON and OFF events distinct around the edges?</li>
+              <li>Are all circles clear of the image boundary?</li>
+              <li>Is the blinking target on a flat panel?</li>
+              <li>Is the camera free of vibration?</li>
+              <li>Does the monitor stay still?</li>
+              <li>Are nearby objects stationary enough to suppress unwanted events?</li>
+              <li>Are hands, cables, and reflective objects out of view?</li>
+              <li>Does the blinking pattern account for most events?</li>
+            </ul>
+          </section>
+
+          <p class="transition-note">
+            Next, run the complete workflow from displaying the pattern to selecting observations and solving for the calibration parameters.
+          </p>
+
+          <p class="bottom-author">By Jaeyeon Park</p>
+
+          <nav
+            class="chapter-switcher chapter-switcher-bottom"
+            aria-label="Calibration chapters"
+          >
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+              <a class="current" href="03-capture-preparation.html" aria-current="page">3. Capture setup</a>
+              <a href="04-calibration-workflow.html">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next articles">
+            <a class="pager-link pager-prev" href="02-dvs-calibration-method.html">
+              Previous: 2. Calibrating an NRV DVS
+            </a>
+            <a class="pager-link pager-next" href="04-calibration-workflow.html">
+              Next: 4. Capture and processing
+            </a>
+          </nav>
+
+          <p class="search-empty" role="status" hidden>
+            No headings match your search.
+          </p>
+          <p class="repository-note">English edition of my calibration setup guide.</p>
+
+
+          <footer class="page-footer">
+            <span>Camera calibration</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+</main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="I connected four cameras to a Jetson Orin Nano and built a web app spanning acquisition and tracking." />
+    <meta property="og:title" content="First four-camera motion capture prototype — Jay Tech Notes" />
+    <meta property="og:description" content="First four-camera motion capture prototype — Jay Tech Notes" />
+    <meta property="og:image" content="https://jaypark0115.github.io/jay-tech-notes/assets/drone-mocap-jetson-camarray.jpg" />
+    <title>First four-camera motion capture prototype — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260831-mocap-demo" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/planned/02-mocap-initial-implementation.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/planned/02-mocap-initial-implementation.html" />
+  </head>
+  <body class="planned-detail-page drone-mocap-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/planned/02-mocap-initial-implementation.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>LED motion capture for drones</span>
+            <div class="kicker-actions"><span class="draft-label">First prototype</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#drone-motion-capture">Back to the drone project</a>
+          <nav class="chapter-switcher" aria-label="LED motion capture articles">
+            <span class="chapter-switcher-label">Drone research series</span>
+            <div>
+              <a href="01-led-motion-capture-drone.html">1. Research plan</a>
+              <a class="current" href="02-mocap-initial-implementation.html" aria-current="page">2. First four-camera prototype</a>
+              <a href="03-mocap-second-implementation.html">3. Second four-camera prototype</a>
+              <a href="04-mocap-flight-validation.html">4. Flight control and accuracy tests</a>
+            </div>
+          </nav>
+
+          <h1>First four-camera motion capture prototype</h1>
+          <p class="lead">
+            I connected four cameras to a Jetson Orin Nano and built a web app spanning acquisition and tracking. After installing JetPack and the driver, I integrated synchronized viewing, calibration, origin selection, and tracking. Moving a checkerboard now draws a 3D trail.
+          </p>
+          <div class="scope-note" role="note">
+            <strong>Core workflow</strong>
+            <p>Viewer: inspect four feeds → Calibration: estimate camera geometry → World Origin: set a reference → Tracking: plot motion</p>
+          </div>
+          <figure class="doc-figure mocap-demo-figure">
+            <div class="mocap-video">
+              <iframe src="https://www.youtube.com/embed/2IC90g03l4A" title="First prototype demonstration" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+            <figcaption>
+              Early demonstration of four cameras tracing the checkerboard’s motion in 3D.
+              <a href="https://www.youtube.com/watch?v=2IC90g03l4A" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+            </figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="first-stage" data-search-title="1. Connecting the cameras and building the workflow">
+            <h3>1. Connecting the cameras and building the workflow</h3>
+            <p>
+              I wanted a setup that could repeat calibration and tracking on actual hardware. Power up the Jetson, open its app from a PC on the same Wi-Fi network, check the images, calibrate, set an origin, and track.
+            </p>
+            <p>
+              I installed the OS and driver, checked simultaneous capture, then implemented lens and rig calibration, origin selection, and tracking. The checkerboard’s known corner positions let me use one target throughout.
+            </p>
+            <ol class="thesis-process-list">
+              <li><strong>Viewer</strong><span>View four synchronized streams and adjust brightness.</span></li>
+              <li><strong>Calibration</strong><span>Capture the checkerboard in several poses and save calibration parameters.</span></li>
+              <li><strong>World Origin</strong><span>Set the origin and axes with a stationary checkerboard.</span></li>
+              <li><strong>Tracking</strong><span>Track the board and display its 3D path.</span></li>
+            </ol>
+          </section>
+
+          <section class="doc-section searchable-section" id="hardware" data-search-title="2. Hardware selection and Jetson setup">
+            <h3>2. Hardware selection and Jetson setup</h3>
+            <h4>Synchronized cameras with Jetson support</h4>
+            <p>
+              I connected an Arducam B0267 OV9281 kit to a Jetson Orin Nano developer kit. The CamArray HAT synchronizes four monochrome global-shutter sensors. I chose it for simultaneous views of moving targets and the available Jetson driver and instructions.
+              <a href="https://docs.arducam.com/Nvidia-Jetson-Camera/Multi-Camera-CamArray/quick-start/" target="_blank" rel="noopener noreferrer">Arducam’s quad-camera guide</a> describes synchronous four-channel operation as the default.
+            </p>
+            <p>
+              Each camera supplies 1280 × 800 pixels at 45 fps in 8-bit monochrome. The software splits the synchronized input into four views. A shared frame maintains the relative positions, with the Jetson and HAT in the middle.
+            </p>
+            <figure class="doc-figure planned-hero">
+              <a href="../../../assets/drone-mocap-jetson-camarray.jpg" aria-label="Enlarge rig photo">
+                <img src="../../../assets/drone-mocap-jetson-camarray.jpg" alt="OV9281 modules around a Jetson and CamArray HAT" width="1800" height="1382" loading="lazy" />
+              </a>
+              <figcaption>Jetson Orin Nano and four OV9281 modules on the test rig.</figcaption>
+            </figure>
+
+            <h4>From JetPack to the camera driver</h4>
+            <p>
+              I flashed the JetPack 6.2.1 microSD image, prepared firmware and boot settings, completed Ubuntu setup, then upgraded to JetPack 6.2.2.
+              <a href="https://developer.nvidia.com/embedded/jetpack-sdk-622" target="_blank" rel="noopener noreferrer">NVIDIA’s JetPack 6.2.2 guide</a> describes the SD image and update sequence I followed.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-grid mocap-setup-grid">
+                <div><a href="../../../assets/drone-mocap-jetson-kit.jpg"><img src="../../../assets/drone-mocap-jetson-kit.jpg" alt="Orin Nano developer kit" loading="lazy" /></a></div>
+                <div><a href="../../../assets/drone-mocap-firmware-setup.jpg"><img src="../../../assets/drone-mocap-firmware-setup.jpg" alt="Jetson firmware update" loading="lazy" /></a></div>
+                <div><a href="../../../assets/drone-mocap-jetson-desktop.jpg"><img src="../../../assets/drone-mocap-jetson-desktop.jpg" alt="Ubuntu desktop and terminal" loading="lazy" /></a></div>
+              </div>
+            </figure>
+            <p>
+              I matched the driver to the OS and active kernel.
+              <a href="https://docs.arducam.com/Nvidia-Jetson-Camera/Introduction-to-Arducam-Jetson-Cameras/#official-nvidia-orin-nano-development-kit" target="_blank" rel="noopener noreferrer">Arducam’s Orin Nano support matrix</a> confirmed L4T 36.5.0 support and the CAM1 connection. For JetPack 6.2.2 I used Arducam’s <code>install_full.sh</code> installer with the OV9281 kit’s <code>-m arducam</code> option.
+            </p>
+            <p>
+              I corrected an outdated kernel path in the package and verified installation for the running kernel. After reboot I checked driver loading, CAM1 cable orientation, power, device detection, simultaneous refresh, and which physical camera mapped to each view.
+            </p>
+            <div class="thesis-table-wrap">
+              <table class="thesis-schedule-table">
+                <thead><tr><th scope="col">Property</th><th scope="col">Test environment</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Processor</th><td>Jetson Orin Nano developer kit</td></tr>
+                  <tr><th scope="row">Platform</th><td>Ubuntu 22.04.5 LTS · JetPack 6.2.2 · Jetson Linux 36.5.0</td></tr>
+                  <tr><th scope="row">Kernel</th><td>5.15.185-tegra</td></tr>
+                  <tr><th scope="row">Camera driver</th><td>Arducam Jetvariety, arducam-nvidia-l4t-kernel for 5.15.185 / 36.5.0</td></tr>
+                  <tr><th scope="row">Connection</th><td>Four OV9281s and CamArray HAT on Jetson CAM1</td></tr>
+                  <tr><th scope="row">Input format</th><td>4 × 1280 × 800 synchronized monochrome at 45 fps</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              With boot, driver loading, and image acquisition working, I could run the web app and control the experiment from a PC on the same network.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="viewer" data-search-title="3. Viewer: inspect four feeds in a browser">
+            <h3>3. Viewer: inspect four feeds in a browser</h3>
+            <p>
+              Viewer shows connection status and all four images side by side. A PC or phone on the Jetson’s Wi-Fi can open the live view and see which cameras have the target in sight.
+            </p>
+            <p>
+              I added a shared exposure control. Before calibration I checked the feeds and adjusted brightness so that the checkerboard was easy to distinguish.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/drone-mocap-four-camera-viewer.png" aria-label="Enlarge Viewer"><img src="../../../assets/drone-mocap-four-camera-viewer.png" alt="Four synchronized feeds, camera status, and exposure controls" width="2842" height="1330" loading="lazy" /></a>
+              <figcaption>Early Viewer screenshot with the four synchronized streams.</figcaption>
+            </figure>
+            <p>
+              A second device lets me adjust the camera angles while moving the target. The same feeds stay available during calibration, origin setup, and tracking.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="calibration" data-search-title="4. Calibration: combining four views">
+            <h3>4. Calibration: combining four views</h3>
+            <p>
+              Each lens and mounting position gives a different projection of the target. I implemented capture, parameter estimation, and saving in the web app so all four observations could contribute to a single position estimate.
+            </p>
+            <p>
+              I used an 8 × 3 inner-corner checkerboard with 23 mm spacing. Moving and tilting it across the image provided observations for both lens characteristics and camera geometry.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/drone-mocap-calibration.png" aria-label="Enlarge Calibration"><img src="../../../assets/drone-mocap-calibration.png" alt="Checkerboard sample collection" width="2879" height="1289" loading="lazy" /></a>
+              <figcaption>Twelve calibration sets collected. The next step is to run the solver.</figcaption>
+            </figure>
+            <p>
+              The app displays detection and sample counts, computes the parameters, applies them, and saves the result. Reloading calibration on the next launch lets me repeat experiments with the same geometry.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="world-origin" data-search-title="5. World Origin: defining the reference frame">
+            <h3>5. World Origin: defining the reference frame</h3>
+            <p>
+              Place the checkerboard at the desired reference location. World Origin defines where the displayed trajectory starts and lets us measure displacement relative to it.
+            </p>
+            <p>
+              After confirming visibility in all views, I combine several observations into a candidate origin and store it with its images. The same screen lets me inspect candidates, apply one, or capture a new reference.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/drone-mocap-world-origin.png" aria-label="Enlarge origin setup"><img src="../../../assets/drone-mocap-world-origin.png" alt="Reference images and saved origin candidates" width="2879" height="1337" loading="lazy" /></a>
+              <figcaption>Capturing and selecting saved origin candidates.</figcaption>
+            </figure>
+            <p>
+              Calibration establishes the camera geometry. The origin defines the experiment’s reference frame. Tracking uses both to plot the path.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="tracking" data-search-title="6. Tracking: plotting the checkerboard in 3D">
+            <h3>6. Tracking: plotting the checkerboard in 3D</h3>
+            <p>
+              With calibration and origin active, moving the board produces a trajectory from the combined views. The display converts image motion into positions in the experimental space.
+            </p>
+            <p>
+              The four feeds appear on the left and the 3D trail on the right. I can rotate or zoom the plot and check whether the target is currently visible.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/drone-mocap-trajectory.png" aria-label="Enlarge Tracking"><img src="../../../assets/drone-mocap-trajectory.png" alt="Camera feeds and checkerboard trail" width="2879" height="1340" loading="lazy" /></a>
+              <figcaption>Tracking retains the previous trail after the target leaves the field of view.</figcaption>
+            </figure>
+            <p>
+              The first prototype combined Jetson setup and synchronized capture with four web tools. The next step was to replace the checkerboard with IR LEDs and compare measurements against an independent reference.
+            </p>
+          </section>
+
+          <p class="bottom-author">by jy</p>
+          <nav class="article-pager" aria-label="Drone article navigation">
+            <a class="pager-link pager-prev" href="01-led-motion-capture-drone.html">1. Research plan</a>
+            <a class="pager-link pager-next" href="03-mocap-second-implementation.html">3. Second four-camera prototype</a>
+          </nav>
+          <footer class="page-footer"><span>Undergraduate research log</span><a href="#top">Back to top</a></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

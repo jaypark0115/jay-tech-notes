@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="I worked with the team to integrate DELTA event cameras with Viewer for live capture and replay." />
+    <title>Connecting DELTA cameras to Viewer — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/viewer/viewer.css?v=20261103-doc-previews" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/viewer/01-camera-viewer-integration.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/viewer/01-camera-viewer-integration.html" />
+  </head>
+  <body class="troubleshooting-page viewer-doc-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/viewer/01-camera-viewer-integration.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker"><span>NRV Viewer development</span><div class="kicker-actions"><span class="draft-label">Viewer · 01</span></div></div>
+          <a class="home-link" href="../../index.html#nrv-viewer">Back to NRV Viewer development</a>
+          <nav class="chapter-switcher" aria-label="Viewer development articles">
+            <span class="chapter-switcher-label">Viewer articles</span>
+            <div>
+              <a class="current" aria-current="page" href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+              <a href="02-sensor-controls.html">2. Extending sensor controls</a>
+              <a href="03-documentation-and-website.html">3. Documentation and product website</a>
+            </div>
+          </nav>
+          <h1>Connecting DELTA cameras to Viewer</h1>
+          <p class="lead">I worked with the team to integrate DELTA event cameras with Viewer for live capture and replay. This article follows acquisition, decoding, display, recording, and playback, including the calibration and rectification features I implemented.</p>
+
+          <figure class="doc-figure">
+            <a href="../../../assets/viewer/delta-capture-setup.jpg"><img src="../../../assets/viewer/delta-capture-setup.jpg" width="3743" height="1409" alt="Text on a monitor captured with a DELTA camera" /></a>
+            <figcaption>A DELTA camera observes text on the monitor at right. Viewer shows the resulting events on the left.</figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="integration" data-search-title="1. Connecting capture and playback">
+            <h3>1. Connecting capture and playback</h3>
+            <p>An event camera reports where brightness changed and in which direction. To display a scene the host decodes sensor data and accumulates events over a chosen interval. USB detection was only the beginning. We had to define what the screen and file should each contain.</p>
+            <p>Our team connected the existing cameras and SDK to the C++ processing code and Qt interface. We agreed on data and state transitions for streaming, settings, recording, and playback. I then integrated the calibration and operating controls described below.</p>
+            <p>We wanted to adjust sensitivity and sensor rate during capture, save the event data, and reopen it later under different accumulation settings.</p>
+            <p>I separated control from data flow. A controller passes Qt selections to SDK device settings. In the opposite direction USB packets pass through decoding and accumulation to become display frames. Even a new button requires understanding where these paths interact.</p>
+            <div class="viewer-table"><table>
+              <caption>Viewer responsibilities</caption>
+              <thead><tr><th scope="col">Layer</th><th scope="col">Responsibility</th><th scope="col">Output</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">UI and controller</th><td>Select the device, apply settings, request capture or recording</td><td>Requested settings and commands</td></tr>
+                <tr><th scope="row">Device and stream</th><td>Configure sensors, receive USB traffic, read files</td><td>Packets and device status</td></tr>
+                <tr><th scope="row">Decode and accumulate</th><td>Recover position, polarity, and time and evaluate window conditions</td><td>Event arrays or display maps</td></tr>
+                <tr><th scope="row">Display and record</th><td>Update the GPU, write raw files or rendered video</td><td>Live display and reusable data</td></tr>
+              </tbody>
+            </table></div>
+            <p>For example, <code>DeviceController</code> allows capture only after successful configuration, while <code>DVSPlayer</code> connects SDK execution to display-frame delivery. These boundaries let us change layout independently of device communication and agree on each module’s inputs and return states.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="data-flow" data-search-title="2. Separating acquisition, display, and recording">
+            <h3>2. Separating acquisition, display, and recording</h3>
+            <p>USB reception, decoding, drawing, and disk writes run at different rates. A sequential pipeline could block the next transfer during a slow write. We separated acquisition from its consumers.</p>
+            <figure class="doc-figure figure-wide">
+              <a href="../../../assets/viewer/viewer-data-flow.png"><img src="../../../assets/viewer/viewer-data-flow.png" alt="USB input branches to display and recording, sharing a decoder with playback" loading="lazy" /></a>
+              <figcaption>The stream branches to display and recording. Live and file inputs share decoding and accumulation.</figcaption>
+            </figure>
+            <p>DELTA 10 keeps several asynchronous USB requests pending. Completed data goes to processing buffers while reception continues. Separate processing and recording threads consume it without forcing acquisition to wait for either operation on each request.</p>
+            <p>We preserve submission order per endpoint. Decoding later data first could deliver an event before the reference coordinate or timestamp it depends on.</p>
+            <p>Receive memory is reused. Before resubmission we copy data to the processing and recording queues or finish reading it. Passing a pointer and reusing the buffer immediately could overwrite data another thread still needs. This is a question of buffer ownership and lifetime.</p>
+            <p>The branch point matters more than thread count. Display receives decoded, accumulated events, but raw recording takes packets before decoding. Changing display accumulation therefore leaves the raw events intact. I describe the storage bottlenecks and changes in <a href="../dataset/01-long-duration-dvs-recording.html">Long-duration DVS recording</a>.</p>
+            <p>If the single-camera preview runs out of space, it skips display data to stay current. The independent recording path instead reports saturation as a recording error and starts a controlled shutdown. Losing a preview frame and losing research data have different consequences.</p>
+            <p>If input rate R exceeds write rate W, backlog grows by roughly R−W per second. A larger queue buys time but cannot sustain a permanent shortfall. I used this distinction to separate storage and processing bottlenecks.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="event-decoding" data-search-title="3. From packets to event images">
+            <h3>3. From packets to event images</h3>
+            <p>NRV Group AER packs a group address and bitmask into a 32-bit packet representing up to 16 pixels. The host reconstructs coordinates and polarity: ON for brighter, OFF for darker.</p>
+            <p>USB transfer boundaries do not coincide with sensor frames. A block can contain coordinate references, timestamps, event groups, and end markers. <code>PacketParser</code> reads the headers and retains coordinate and time state between packets. End markers in the data identify actual frame boundaries.</p>
+            <p>Several pixels in an NRV event frame share a timestamp. We use embedded frame time with pixel coordinates rather than treating USB arrival as an individual event time. I documented this format and Group AER in the technical overview below.</p>
+            <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/about-NRV/" target="_blank" rel="noopener noreferrer">
+              <img src="../../../assets/viewer/about-nrv-docs.jpg" width="1265" height="712" alt="NRV event frames and Group AER" loading="lazy" />
+              <span class="resource-preview-copy"><strong>NRV technology overview <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">My official guide to event frames, Group AER, Global Reset, and Hold.</span></span>
+            </a>
+            <p>Short windows reduce trails but show fewer points. Longer windows reveal shapes at the cost of overlapping motion. We exposed windows based on elapsed time, event count, or sensor frames.</p>
+            <p>A time window fixes duration. A count window fixes the event budget while its duration varies with activity. Frame accumulation counts end markers: 20 frames at 2,000 fps span about 10 ms. Monitor refresh is independent of that interval.</p>
+            <figure class="doc-figure figure-wide">
+              <a href="../../../assets/viewer/delta-viewer.png"><img src="../../../assets/viewer/delta-viewer.png" alt="Event view, sensitivity, frame rate, and controls" loading="lazy" /></a>
+              <figcaption>Camera controls alongside the event view. The status area shows USB connectivity, throughput, and sensor rate.</figcaption>
+            </figure>
+            <p>Sensor fps measures readout frequency, display refresh measures redraws, and throughput measures bytes delivered. The same frame rate can produce different volumes as motion and sensitivity change. I monitored all three during integration.</p>
+            <p>In Polarity mode we send a one-byte map of ON, OFF, and background states to <code>GLViewer</code> for shader coloring. The CPU need not expand each map to RGB, and palette changes leave polarity intact.</p>
+            <p>A Qt timer requests repaints. Texture uploads happen when the OpenGL context is ready. This separates capture from window resizing and minimization. Profiling can then distinguish acquisition, accumulation, and GPU costs.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="record-and-replay" data-search-title="4. Reanalyzing recordings">
+            <h3>4. Reanalyzing recordings</h3>
+            <p>An accumulated image cannot be split back into the original events. Our <code>.dvs</code> files retain packets, camera model, and timing settings. Playback uses the live decoder and accumulation modules.</p>
+            <p>Changing the input from camera to file leaves the processing pipeline intact. If motion looked smeared, I can reopen the data and shorten the window. I keep events for analysis and export BMP or AVI for sharing.</p>
+            <p>The header specifies the model, clock, and timestamp units. Without these, identical counter values could represent different intervals. The recording must preserve how to interpret the data as well as the measurements.</p>
+            <p>Seeking decodes just the selected interval for preview. Playback resumes from that point, so I can revisit a scene under several accumulation settings without reshooting it.</p>
+            <p>A shared decoder reduces the risk of different interpretations of live and stored data. For each new feature I check supported inputs and whether it affects the recording.</p>
+            <p>I wrote the Viewer Guide to connect this architecture to actual controls, from selecting a camera and applying settings through display, recording, and playback.</p>
+            <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/software/viewer-guide/" target="_blank" rel="noopener noreferrer">
+              <img src="../../../assets/viewer/viewer-guide-preview.png" width="1440" height="900" alt="Viewer Guide preview" loading="lazy" />
+              <span class="resource-preview-copy"><strong>Viewer Guide <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Step-by-step guide with the actual device, display, recording, and playback controls.</span></span>
+            </a>
+          </section>
+
+          <section class="doc-section searchable-section" id="calibration" data-search-title="5. Calibration and coordinate correction">
+            <h3>5. Calibration and coordinate correction</h3>
+            <p>My calibration tool estimates intrinsics and distortion from a blinking circle grid and saves and reloads YAML files. I integrated these parameters into Viewer for mono undistortion and stereo row alignment.</p>
+            <p>We remap events before accumulation and rebuild standard packets for downstream processing. The single-camera raw recorder branches off before correction, retaining received packets independently of the displayed geometry.</p>
+            <p>Warping an accumulated image differs from moving each event first. Early correction lets time and count windows operate directly in the new coordinate system. For stereo it separates geometric alignment from temporal selection.</p>
+            <p>I had to connect the algorithm to the correct file format and live processing order. For the geometry and operation, see the <a href="../../index.html#nrv-dvs-calibration">Camera calibration</a> and <a href="../../index.html#nrv-dvs-rectify">Rectify guide</a>.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="integration-lessons" data-search-title="6. Execution state and resource lifetime">
+            <h3>6. Execution state and resource lifetime</h3>
+            <p>Releasing SDK buffers while a frame reader is running risks access to freed memory. On pause we stop the delivery thread and use <code>join()</code> to confirm it has finished before pausing the SDK and clearing buffers. On resume we prepare the buffers before restarting delivery.</p>
+            <p>A flag requests termination. Releasing resources requires confirmation that readers have finished. We defined permitted actions for connected, configured, streaming, recording, and stopped states.</p>
+          </section>
+
+          <section class="doc-section searchable-section" id="integration-summary" data-search-title="7. What integration taught me">
+            <h3>7. What integration taught me</h3>
+            <p>The team had to coordinate camera behavior, SDK calls, processing, and UI. A feature needed to coexist with live reception, file playback, and other settings. I traced the existing boundaries and checked the impact of changes on neighboring modules.</p>
+            <p>My work on calibration and controls taught me to consider both data semantics and program state. The distinctions between raw packets and displayed frames, and between hardware and display settings, guided the next step: adding missing controls from the sensor datasheet.</p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More Viewer articles"><span class="chapter-switcher-label">Viewer articles</span><div>
+            <a class="current" aria-current="page" href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+            <a href="02-sensor-controls.html">2. Extending sensor controls</a>
+            <a href="03-documentation-and-website.html">3. Documentation and product website</a>
+          </div></nav>
+          <nav class="article-pager" aria-label="Previous and next"><a class="pager-link pager-prev" href="../../index.html#nrv-viewer">Back to the collection</a><a class="pager-link pager-next" href="02-sensor-controls.html">Next: Sensor controls</a></nav>
+          <div class="bottom-author">by jy</div>
+          <footer class="page-footer"><span>Jay Tech Notes · NRV Viewer development</span><a href="#top">Back to top</a></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="I helped develop and assemble the DELTA10 enclosure."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>The finished camera enclosure — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260831-camera-case-final-grid" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/planned/03-camera-module-case.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/planned/03-camera-module-case.html" />
+  </head>
+  <body class="planned-detail-page camera-case-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/planned/03-camera-module-case.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Side projects</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Enclosure complete</span>
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html#side-projects">
+            Back to side projects
+          </a>
+
+          <nav class="chapter-switcher" aria-label="Project details">
+            <span class="chapter-switcher-label">Side projects</span>
+            <div>
+              <a class="current" href="03-camera-module-case.html" aria-current="page">
+                The finished camera enclosure
+              </a>
+            </div>
+          </nav>
+
+          <h1>The finished camera enclosure</h1>
+          <p class="lead">
+            I helped develop and assemble the DELTA10 enclosure. Starting from the actual module, I made a nonfunctional CAD model and used a printed prototype to check lens, connector, and fastener positions. I reviewed the FX10 board fit with the fabricators, and we assembled the real PCB and lens in the finished metal housing.
+          </p>
+
+          <div class="scope-note" role="note">
+            <strong>Scope</strong>
+            <span>
+              This article covers exterior geometry, assembly, and thermal considerations. The reference model omits circuit and PCB design details.
+            </span>
+          </div>
+
+          <figure class="doc-figure planned-hero">
+            <img
+              src="../../../assets/camera-module-3d-dummy-model.png"
+              alt="Nonfunctional 3D reference for housing design"
+            />
+            <figcaption>
+              My nonfunctional model for checking shape and assembly without exposing the electronics design.
+            </figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="demo-model" data-search-title="1. Modeling the exterior">
+            <h3>1. Modeling the exterior</h3>
+            <p>
+              I measured the board outline and thickness and reserved clearance for tall components. I modeled each external connector’s position and protrusion so the housing openings would line up.
+            </p>
+            <p>
+              The model let us examine the relationship between the lens, board, components, and connectors without sharing circuitry. I reused it to check collisions and connector access after revisions.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="review" data-search-title="2. Reviewing the assembly">
+            <h3>2. Reviewing the assembly</h3>
+            <p>
+              I discussed fastener positions, assembly order, connector access, and appearance with senior engineers. From that review I made a list of dimensions and clearances to check on the first print.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="prototype" data-search-title="3. Checking the printed prototype">
+            <h3>3. Checking the printed prototype</h3>
+            <p>
+              I printed and assembled the design to test the lens and connector openings, fastener alignment, and possible interference during assembly.
+            </p>
+            <div class="figure-grid two-up camera-case-photo-grid" role="group" aria-label="Camera enclosure prototype photos">
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-front.jpg"
+                  alt="Lens, USB-C port, and heat sink"
+                  loading="lazy"
+                />
+                <span>Checking the lens and connector apertures and front heat sink.</span>
+              </div>
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-assembly.jpg"
+                  alt="Cover and mounting screws"
+                  loading="lazy"
+                />
+                <span>Prototype cover and fastener positions.</span>
+              </div>
+            </div>
+            <p>
+              We also reviewed the hot region at the rear and discussed how the enclosure could spread heat. The design incorporated heat sink features. These photos show the prototype before machining.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="next-step" data-search-title="4. The finished metal housing">
+            <h3>4. The finished metal housing</h3>
+            <p>
+              The fabricators used the fit checks to produce the metal case. With the actual FX10 PCB and camera module installed, I checked clearance at the lens, connectors, and mounting points.
+            </p>
+            <p>
+              The fabrication team handled detailed mechanical design and machining. I modeled the initial exterior and reviewed PCB fit, revisions, and assembly with them and the senior engineers. The finished DELTA10 combines the board, lens, and metal housing shown below.
+            </p>
+
+            <div class="figure-grid two-up camera-case-final-grid" role="group" aria-label="Finished DELTA10 photos">
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-final-front.jpg"
+                  alt="DELTA10 lens, housing, and logo"
+                  loading="lazy"
+                />
+                <span>
+                  Front and side of the assembled camera with the actual FX10 PCB and lens module.
+                </span>
+              </div>
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-final-rear-side.jpg"
+                  alt="Rear ports, heat sink, and fasteners"
+                  loading="lazy"
+                />
+                <span>
+                  Rear connectors, heat sink, and side fasteners.
+                </span>
+              </div>
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-final-mount.jpg"
+                  alt="Housing holes and lens"
+                  loading="lazy"
+                />
+                <span>
+                  View showing the mounting holes and lens module.
+                </span>
+              </div>
+              <div>
+                <img
+                  src="../../../assets/camera-module-case-final-rear.jpg"
+                  alt="Rear connections and cooling fins"
+                  loading="lazy"
+                />
+                <span>
+                  Close-up of the rear connections and heat sink carried over from the prototype.
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="collaboration" data-search-title="5. Working with the fabrication team">
+            <h3>5. Working with the fabrication team</h3>
+            <p>
+              The CAD model was also a shared reference. With it and the real board in hand we could identify possible interference, discuss changes, and verify each revision against printed and production parts.
+            </p>
+            <p>
+              I saw how my measurements and review notes informed detailed design and machining. Checking what the next person needed helped me carry the fit requirements through final assembly.
+            </p>
+            <p>
+              The most useful handoff was a set of specific assembly constraints tested on a prototype. That gave the fabricators clear requirements for the metal case and made it easier to agree on revisions.
+            </p>
+          </section>
+
+          <p class="bottom-author">by jy</p>
+
+          <nav class="article-pager" aria-label="Side project navigation">
+            <a class="pager-link pager-prev" href="../../index.html#side-projects">
+              All side projects
+            </a>
+            <span class="pager-link pager-next pager-disabled">Next article in preparation</span>
+          </nav>
+
+          <p class="repository-note">
+            My contribution from exterior modeling and PCB compatibility checks to fabrication review and final assembly. The scope is mechanical fit, not the circuit design.
+          </p>
+
+          <footer class="page-footer">
+            <span>Camera housing build log</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,14 +1,13 @@
 <!-- Repository index -->
 # Jay Tech Notes
 
-제가 직접 작성하고 정리한 기술 글, 실험 기록, 논문 자료를 모아두는 개인 기술 노트입니다.
-현재 공개 페이지는 메인 화면에 보이는 순서와 동일하게 `LED 모션캡처 기반 드론 비행경로 제어 시스템`, `SNN 연구 노트`, `NRV DVS 캘리브레이션 설명`, `NRV DVS Rectify 설명`, `NRV Viewer 개발 노트`, `이벤트 카메라 데이터셋`, `이벤트 비전 스테레오 Depth 카메라`, `NRV FPGA 트러블슈팅 노트`, `사이드 프로젝트 링크`, `SoC/FPGA 학습 노트`, `경진대회 기술 노트` 순서로 구성되어 있습니다.
+Jay Tech Notes is my collection of engineering articles, experiment logs, and research papers.
 
-## 웹페이지로 보기
+The collections below follow the order on the homepage: drone trajectory control with LED motion capture, spiking neural networks, NRV DVS calibration and rectification, NRV Viewer development, event camera datasets, stereo depth, NRV FPGA troubleshooting, side projects, SoC and FPGA study notes, and engineering competitions.
 
-GitHub Pages 주소:
+## Read online
 
-https://jaypark0115.github.io/jay-tech-notes/
+[English](https://jaypark0115.github.io/jay-tech-notes/en/) · [Korean](https://jaypark0115.github.io/jay-tech-notes/)
 
 ## 공개 페이지 순서
 

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Calibration estimates the parameters that connect image coordinates to the geometry of a physical scene."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>NRV DVS calibration guide — Camera geometry</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/calibration/01-camera-calibration.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/calibration/01-camera-calibration.html" />
+  </head>
+  <body>
+<div class="site-shell">
+<main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/calibration/01-camera-calibration.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Calibration guide</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Technical guide</span>
+
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html">Back to Jay Tech Notes</a>
+
+          <nav class="chapter-switcher" aria-label="Calibration chapters">
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a class="current" href="01-camera-calibration.html" aria-current="page">1. What is camera calibration?</a>
+              <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+              <a href="03-capture-preparation.html">3. Capture setup</a>
+              <a href="04-calibration-workflow.html">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <h1 id="what-is-camera-calibration">
+            1. What is camera calibration?
+          </h1>
+          <p class="lead">
+            Calibration estimates the parameters that connect image coordinates to the geometry of a physical scene. This guide covers why we need them, what the solver computes, and how we use the results with one or two NRV DVS cameras.
+          </p>
+
+          <div class="scope-note" role="note">
+            <strong>In this section</strong>
+            <span>
+              Why cameras need calibration, which properties we estimate, and how mono and stereo systems use them.
+            </span>
+          </div>
+
+          <section
+            class="section-intro searchable-section"
+            data-search-title="What is camera calibration?"
+          >
+            <p>
+              A camera maps light from a 3D scene onto a 2D pixel array. The lens bends light, each sensor has its own dimensions and pixel layout, and the principal point may lie off center. Calibration measures these effects so we can interpret pixel coordinates accurately.
+            </p>
+            <p>
+              Calibration makes accurate measurement possible. A camera model lets us correct systematic geometric errors and express observations from multiple cameras in a common coordinate system.
+            </p>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="basic-concept"
+            data-search-title="1.1 How calibration works"
+          >
+            <h3>1.1 How calibration works</h3>
+            <p>
+              Even two cameras of the same model can produce slightly different projections. Manufacturing tolerances, lens seating, and sensor alignment all affect the geometry.
+            </p>
+            <p>
+              We observe a target of known dimensions from several positions and angles. Comparing its known geometry with the detected image points gives us parameters for mapping between ideal projections and real camera coordinates.
+            </p>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="why-needed"
+            data-search-title="1.2 Why calibration matters"
+          >
+            <h3>1.2 Why calibration matters</h3>
+            <p>
+              Lens distortion is particularly visible near the edges of an image, where straight lines can appear curved. The same object can change shape and apparent position as it moves across the frame. These coordinate errors repeat systematically.
+            </p>
+            <p>
+              An object that looks normal in the center can appear stretched, compressed, or bent near an edge. A detector may therefore respond differently to the same object depending on its position, reducing consistency and accuracy.
+            </p>
+            <p>
+              These errors propagate into center detection, localization, stereo matching, and depth estimation. Calibrate before measuring object dimensions or using detections for precise positioning.
+            </p>
+
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Before and after undistortion</div>
+              <img
+                src="../../../assets/lens-distortion-before-after.png"
+                alt="Grid events before and after undistortion"
+              />
+              <figcaption>
+                Calibration parameters let us straighten lines bent by the lens near the image boundary.
+              </figcaption>
+            </figure>
+
+            <div class="concept-callout">
+              <span>Stereo calibration</span>
+              <h4>Corresponding points should lie on the same row after rectification</h4>
+              <p>
+                Mounting cameras side by side does not align their images perfectly. Differences in intrinsics, mounting height, pitch, and roll can project the same scene point to different vertical coordinates.
+              </p>
+              <p>
+                Stereo calibration estimates the relative position and orientation of the cameras. Rectification then places corresponding points on matching horizontal epipolar lines. This restricts the search mainly to one dimension and improves disparity and depth estimates.
+              </p>
+            </div>
+
+            <figure class="doc-figure wide-figure supporting-example">
+              <div class="figure-label">
+                Epipolar lines before and after rectification
+              </div>
+              <img
+                src="../../../assets/stereo-original-calibrated.png"
+                alt="Horizontal guides before and after rectification"
+              />
+              <figcaption>
+                Before rectification, the same feature can appear at different heights. Afterwards, its projections share a horizontal scanline.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="intrinsic-parameters"
+            data-search-title="1.3 Mono and stereo calibration parameters"
+          >
+            <h3>1.3 Mono and stereo calibration parameters</h3>
+            <p>
+              The first output of calibration is a set of numerical parameters. We save these values and apply them later. The required parameters depend on the number of cameras.
+            </p>
+
+            <div class="calibration-types">
+              <section class="calibration-type">
+                <div class="type-heading">
+                  <span>Mono calibration</span>
+                  <strong>One camera</strong>
+                </div>
+                <p class="type-summary">
+                  Models how a single camera maps light to image or event coordinates.
+                </p>
+                <dl class="parameter-groups">
+                  <div>
+                    <dt>Camera matrix <code>K</code></dt>
+                    <dd>
+                      Focal lengths <code>f<sub>x</sub>, f<sub>y</sub></code> and principal point <code>c<sub>x</sub>, c<sub>y</sub></code>.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Distortion vector <code>D</code></dt>
+                    <dd>
+                      Radial coefficients
+                      <code>k<sub>1</sub>, k<sub>2</sub>, k<sub>3</sub>…</code> and tangential coefficients
+                      <code>p<sub>1</sub>, p<sub>2</sub></code>.
+                    </dd>
+                  </div>
+                </dl>
+                <p class="type-use">
+                  <strong>Application</strong>
+                  Undistort one view or correct individual pixel or event coordinates.
+                </p>
+              </section>
+
+              <section class="calibration-type stereo-type">
+                <div class="type-heading">
+                  <span>Stereo calibration</span>
+                  <strong>Two cameras</strong>
+                </div>
+                <p class="includes-note">
+                  Includes the individual calibration results for both cameras.
+                </p>
+                <dl class="parameter-groups">
+                  <div>
+                    <dt>Left and right camera models</dt>
+                    <dd>
+                      <code>K<sub>L</sub>, D<sub>L</sub></code> and
+                      <code>K<sub>R</sub>, D<sub>R</sub></code>.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Relative pose <code>R, T</code></dt>
+                    <dd>
+                      Rotation and translation of one camera relative to the other.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Baseline <code>‖T‖</code></dt>
+                    <dd>
+                      Physical distance between the camera centers, in the same units as the target dimensions.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Stereo geometry</dt>
+                    <dd>
+                      Essential matrix <code>E</code>, fundamental matrix
+                      <code>F</code> and rectification transforms.
+                    </dd>
+                  </div>
+                </dl>
+                <p class="type-use">
+                  <strong>Application</strong>
+                  Rectification, stereo matching, disparity estimation, and depth calculation.
+                </p>
+              </section>
+            </div>
+
+            <p class="model-note">
+              The distortion model determines the number of coefficients. Stereo calibration adds the relationship between the cameras to their individual models.
+            </p>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="removing-distortion"
+            data-search-title="1.4 Applying the parameters: undistortion and rectification"
+          >
+            <h3>1.4 Applying the parameters: undistortion and rectification</h3>
+            <p>
+              Calibration uses observations of a reference target such as a checkerboard to estimate the model. We then use that model to transform incoming data.
+            </p>
+            <div class="concept-callout calibration-rectify-note" role="note">
+              <span>Calibration vs. rectification</span>
+              <h4>Calibration estimates the parameters. Rectification applies them.</h4>
+              <dl class="step-definitions">
+                <div>
+                  <dt>Calibration</dt>
+                  <dd>
+                    Estimate the camera matrix, distortion coefficients, and relative pose for a stereo pair. This is usually an offline step. Repeat it after changing a lens, focus, sensor, or mount.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Undistortion and rectification</dt>
+                  <dd>
+                    Apply the model to images, measurements, or event coordinates. Mono processing corrects lens distortion. Stereo processing also aligns corresponding points along horizontal epipolar lines.
+                  </dd>
+                </div>
+              </dl>
+              <p>
+                A real-time perception system reuses the maps for each incoming frame. Only the mapping step needs to keep up with the data stream.
+              </p>
+            </div>
+            <p>
+              For a single camera, remapping moves curved edges and lines closer to their true geometry. For stereo, bringing the same feature to the same height in both views simplifies correspondence and depth estimation.
+            </p>
+            <p>
+              More consistent coordinates help detection, localization, and matching. Remapping cannot recover unseen parts of a scene. The selected output region may crop the edges or leave empty areas where no source pixel exists.
+            </p>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="camera-types"
+            data-search-title="1.5 Mono and stereo NRV DVS setups"
+          >
+            <h3>1.5 Mono and stereo NRV DVS setups</h3>
+            <p>
+              NRV DVS identifies the sensor. Mono and stereo describe how many cameras we use. Calibrate a single NRV DVS as a mono camera and a pair as a stereo system.
+            </p>
+            <p>
+              For one DVS, the model corrects event locations from one lens and sensor. For two, calibrate each camera and estimate their relative pose and baseline. These parameters align the two projections of each feature for stereo matching and depth estimation.
+            </p>
+            <p>
+              The same distinction applies to CIS cameras. Next, we will generate suitable calibration observations for a DVS and use them in mono and stereo setups.
+            </p>
+
+            <p class="bottom-author">By Jaeyeon Park</p>
+
+            <nav
+              class="chapter-switcher chapter-switcher-bottom"
+              aria-label="Calibration chapters"
+            >
+              <span class="chapter-switcher-label">Calibration articles</span>
+              <div>
+                <a class="current" href="01-camera-calibration.html" aria-current="page">1. What is camera calibration?</a>
+                <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+                <a href="03-capture-preparation.html">3. Capture setup</a>
+                <a href="04-calibration-workflow.html">4. Capture and processing</a>
+              </div>
+            </nav>
+
+            <nav class="article-pager" aria-label="Previous and next articles">
+              <span class="pager-link pager-disabled">First article</span>
+              <a class="pager-link pager-next" href="02-dvs-calibration-method.html">
+                Next: 2. Calibrating an NRV DVS
+              </a>
+            </nav>
+          </section>
+
+          <p class="search-empty" role="status" hidden>
+            No sections match your search.
+          </p>
+          <p class="repository-note">English edition of my camera calibration guide.</p>
+
+
+          <footer class="page-footer">
+            <span>Camera calibration</span>
+            <a href="#top">Back to top</a>
+          </footer>
+</article>
+</main>
+    </div>
+  </body>
+</html>

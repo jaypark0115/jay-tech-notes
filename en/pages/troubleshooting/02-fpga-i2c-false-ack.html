@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="The FX10 saw a register-write ACK with no sensor connected."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Resolving a false FPGA I²C ACK — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/troubleshooting/02-fpga-i2c-false-ack.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/troubleshooting/02-fpga-i2c-false-ack.html" />
+  </head>
+  <body class="troubleshooting-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/troubleshooting/02-fpga-i2c-false-ack.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>NRV FPGA troubleshooting notes</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Troubleshooting · 01</span>
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html">Back to Jay Tech Notes</a>
+
+          <nav class="chapter-switcher" aria-label="FPGA troubleshooting articles">
+            <span class="chapter-switcher-label">Troubleshooting articles</span>
+            <div>
+              <a class="current" href="02-fpga-i2c-false-ack.html" aria-current="page">
+                1. False FPGA I²C ACK
+              </a>
+              <a href="01-fx10-external-spi-flash.html">
+                2. FX10 external QSPI write failure
+              </a>
+            </div>
+          </nav>
+
+          <h1>An unused FPGA port made a disconnected I²C sensor appear present</h1>
+          <p class="lead">
+            The FX10 saw a register-write ACK with no sensor connected. I probed the I²C ports and traced the FPGA’s SDA logic. Verilog still used the ports excluded from the block design. Their default low values forced the combined SDA low. Restricting the logic to active ports restored the expected NACK.
+          </p>
+
+          <div class="troubleshooting-summary" aria-label="Troubleshooting summary">
+            <div class="summary-row">
+              <strong>Symptom</strong>
+              <span>SDA went low during ACK with no sensor</span>
+            </div>
+            <div class="summary-row">
+              <strong>Method</strong>
+              <span>Scope traces of SDA/SCL at each port and RTL signal tracing</span>
+            </div>
+            <div class="summary-row">
+              <strong>Cause</strong>
+              <span>Verilog included unused ports 1–3 in the SDA AND operation</span>
+            </div>
+            <div class="summary-row">
+              <strong>Fix</strong>
+              <span><code>CAMERA_NUM</code> sets the number of active inputs to combine</span>
+            </div>
+          </div>
+
+          <nav class="jump-links" aria-label="On this page">
+            <a href="#system">System design</a>
+            <a href="#i2c-basics">How ACK works</a>
+            <a href="#measurement">Measurements</a>
+            <a href="#root-cause">Diagnosis</a>
+            <a href="#solution">Correction</a>
+            <a href="#verification">Verification</a>
+            <a href="#lessons">Lessons</a>
+          </nav>
+
+          <section class="doc-section searchable-section" id="system" data-search-title="System design">
+            <h3>1. FX10, FPGA, and camera connections</h3>
+            <p>
+              The FX10 FMC and FPGA boards provide device ports 0–3. Only port 0 had a sensor during development. Level translators connect the 3.3 V FPGA I²C interface to the 1.8 V sensor bus.
+            </p>
+
+            <figure class="doc-figure troubleshooting-figure figure-i2c-ports">
+              <img
+                src="../../../assets/fx10-fpga-i2c-device-ports.jpg"
+                alt="FX10 FMC, FPGA, DVS, and ports 0–3"
+              />
+              <figcaption>
+                Device ports on the FPGA. Ports 1–3, including the partly hidden port 1, were unconnected. The difference between active ports and RTL inputs was the key clue.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="i2c-basics" data-search-title="2. Why a missing sensor should produce NACK">
+            <h3>2. Why a missing sensor should produce NACK</h3>
+            <p>
+              I²C devices share SDA and SCL. Pull-ups hold both high unless a device pulls a line low. After each byte, the receiver acknowledges by pulling SDA low on the ninth clock. A high level means NACK.
+            </p>
+
+            <figure class="doc-figure troubleshooting-figure figure-i2c-architecture">
+              <img
+                src="../../../assets/i2c-shared-bus.png"
+                alt="Shared I²C bus with SDA and SCL pull-ups"
+              />
+              <figcaption>
+                Controllers and targets share two pulled-up lines.
+              </figcaption>
+            </figure>
+
+            <figure class="doc-figure troubleshooting-figure figure-i2c-data-stream">
+              <img
+                src="../../../assets/i2c-data-stream.png"
+                alt="I²C start, address, direction, ACK, data, and stop"
+              />
+              <figcaption>
+                Address and direction bit, ACK on clock nine, then eight-bit data transfers.
+              </figcaption>
+            </figure>
+
+            <div class="warning-note">
+              <strong>Expected behavior</strong>
+              <span>
+                With no device at the requested address, nothing should pull SDA low. The FX10 should read a NACK.
+              </span>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="measurement" data-search-title="3. Probing one port at a time">
+            <h3>3. Probing one port at a time</h3>
+            <p>
+              I disconnected the sensor, issued a register write from the FX10, and triggered the oscilloscope to capture SDA and SCL together on each port.
+            </p>
+
+            <div class="debug-flow" aria-label="Debugging steps">
+              <div>
+                <span>STEP 1</span>
+                <strong>Reproduce</strong>
+                <small>Issue a command with no sensor</small>
+              </div>
+              <b>→</b>
+              <div>
+                <span>STEP 2</span>
+                <strong>Probe ports</strong>
+                <small>Trigger on bus activity</small>
+              </div>
+              <b>→</b>
+              <div>
+                <span>STEP 3</span>
+                <strong>Trace the signal</strong>
+                <small>Locate the low-level driver</small>
+              </div>
+              <b>→</b>
+              <div>
+                <span>STEP 4</span>
+                <strong>Inspect RTL</strong>
+                <small>Review SDA combining logic</small>
+              </div>
+            </div>
+
+            <p>
+              Even without a sensor, SDA fell at the ACK interval. This pointed to a low level generated inside the FPGA and returned to the FX10.
+            </p>
+
+            <figure class="doc-figure troubleshooting-figure figure-i2c-waveform">
+              <img
+                src="../../../assets/fx10-fpga-i2c-waveform.png"
+                alt="SDA and SCL captured together"
+              />
+              <figcaption>
+                A capture of both lines at a device port. The low pulse with no sensor prompted me to trace the FPGA logic.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="root-cause" data-search-title="Diagnosis">
+            <h3>4. Unused ports in the AND reduction</h3>
+            <p>
+              The RTL ANDed all four SDA inputs. Low dominance is appropriate for open-drain signaling, but ports 1–3 had been excluded from the block design. The Verilog used for bitstream generation still treated them as active inputs. Their defaults could therefore override port 0.
+            </p>
+
+            <pre class="log-block code-block-light"><code>assign __i2c_o.sda =
+    cam_selected
+        ? (cam_i2c_bus_temp_arr[0].sda &amp;
+           cam_i2c_bus_temp_arr[1].sda &amp;
+           cam_i2c_bus_temp_arr[2].sda &amp;
+           cam_i2c_bus_temp_arr[3].sda)
+        : sda;</code></pre>
+
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead>
+                  <tr>
+                    <th>Port</th>
+                    <th>Connection</th>
+                    <th>Internal SDA</th>
+                    <th>Effect on the old logic</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Device port 0</td>
+                    <td><span class="status-chip">Operation</span></td>
+                    <td>Actual sensor signal</td>
+                    <td>Passed through as intended</td>
+                  </tr>
+                  <tr>
+                    <td>Device port 1~3</td>
+                    <td><span class="status-chip focus">Unused</span></td>
+                    <td>Undriven, defaults low</td>
+                    <td>Forces the result low</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="root-cause-card">
+              <span>Root cause</span>
+              <h4>Verilog still referenced ports disabled in the block design.</h4>
+              <p>
+                Any one low input among ports 1–3 forced the AND result low. The FX10 interpreted this as a valid ACK from a nonexistent sensor.
+              </p>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="solution" data-search-title="5. Selecting only CAMERA_NUM active ports">
+            <h3>5. Selecting only CAMERA_NUM active ports</h3>
+            <p>
+              I matched the Verilog input range to the block design with
+              <code>CAMERA_NUM</code>. One camera uses port 0 alone. Larger configurations combine only the specified ports. I applied the same rule to SDA output enable.
+            </p>
+
+            <pre class="log-block code-block-light"><code>generate
+    if (CAMERA_NUM == 1) begin
+        assign __i2c_o.sda = cam_selected
+            ? cam_i2c_bus_temp_arr[0].sda : sda;
+        assign __i2c_o.sda_en = cam_selected
+            ? !cam_i2c_bus_temp_arr[0].sda : !sda;
+    end else if (CAMERA_NUM == 2) begin
+        assign __i2c_o.sda = cam_selected
+            ? (cam_i2c_bus_temp_arr[0].sda &amp;
+               cam_i2c_bus_temp_arr[1].sda) : sda;
+        assign __i2c_o.sda_en = cam_selected
+            ? !(cam_i2c_bus_temp_arr[0].sda &amp;
+                cam_i2c_bus_temp_arr[1].sda) : !sda;
+    end else if (CAMERA_NUM == 3) begin
+        assign __i2c_o.sda = cam_selected
+            ? (cam_i2c_bus_temp_arr[0].sda &amp;
+               cam_i2c_bus_temp_arr[1].sda &amp;
+               cam_i2c_bus_temp_arr[2].sda) : sda;
+        assign __i2c_o.sda_en = cam_selected
+            ? !(cam_i2c_bus_temp_arr[0].sda &amp;
+                cam_i2c_bus_temp_arr[1].sda &amp;
+                cam_i2c_bus_temp_arr[2].sda) : !sda;
+    end else if (CAMERA_NUM == 4) begin
+        assign __i2c_o.sda = cam_selected
+            ? (cam_i2c_bus_temp_arr[0].sda &amp;
+               cam_i2c_bus_temp_arr[1].sda &amp;
+               cam_i2c_bus_temp_arr[2].sda &amp;
+               cam_i2c_bus_temp_arr[3].sda) : sda;
+        assign __i2c_o.sda_en = cam_selected
+            ? !(cam_i2c_bus_temp_arr[0].sda &amp;
+                cam_i2c_bus_temp_arr[1].sda &amp;
+                cam_i2c_bus_temp_arr[2].sda &amp;
+                cam_i2c_bus_temp_arr[3].sda) : !sda;
+    end
+endgenerate</code></pre>
+
+            <ol class="solution-steps">
+              <li>I defined the installed camera count using <code>CAMERA_NUM</code>.</li>
+              <li>Include only active SDA inputs in the reduction.</li>
+              <li>Apply the same port limit to SDA output enables.</li>
+              <li>Repeat the measurement to ensure unused inputs no longer affect the response.</li>
+            </ol>
+          </section>
+
+          <section class="doc-section searchable-section" id="verification" data-search-title="6. Results after the fix">
+            <h3>6. Results after the fix</h3>
+            <p>
+              Once both designs used the same active range, the disconnected bus stayed high during ACK. The FX10 received a NACK and only the active ports could influence it.
+            </p>
+            <ul class="takeaway-list">
+              <li>No sensor: NACK as expected</li>
+              <li>Connected sensor: only its actual SDA response contributes</li>
+              <li>Unused ports: excluded from SDA and enable logic</li>
+              <li>Camera count: <code>CAMERA_NUM</code> sets the active range</li>
+            </ul>
+          </section>
+
+          <section class="doc-section searchable-section" id="lessons" data-search-title="Lessons">
+            <h3>7. What I learned</h3>
+            <p>
+              Finding the defect required tracing the complete control path from the sensor through the FPGA and FX10 to the host, looking for the point where the observed signal and the software’s interpretation diverged.
+            </p>
+
+            <figure class="doc-figure troubleshooting-figure figure-camera-system">
+              <img
+                src="../../../assets/fx10-camera-data-system.png"
+                alt="Sensor to FPGA, FX10, USB, and host"
+              />
+              <figcaption>
+                Image data flows through MIPI reception, FPGA AXI DMA, FX10 GPIF III, DMA, and a USB endpoint. I²C configures the sensor that supplies that stream.
+              </figcaption>
+            </figure>
+
+            <p>
+              I followed the MIPI D-PHY and receive subsystem into AXI DMA, then GPIF III, DMA buffers, USB, and the host application. This made the relationship between the low-speed control bus and high-speed image path clear.
+            </p>
+            <p>
+              I learned to read scope traces together with Verilog, FX10 firmware, and host code. I now follow a symptom through each interface before deciding which component needs a change.
+            </p>
+          </section>
+
+          <div class="bottom-author">by jy</div>
+
+          <nav class="chapter-switcher bottom-switcher" aria-label="FPGA troubleshooting articles">
+            <span class="chapter-switcher-label">Troubleshooting articles</span>
+            <div>
+              <a class="current" href="02-fpga-i2c-false-ack.html" aria-current="page">
+                1. False FPGA I²C ACK
+              </a>
+              <a href="01-fx10-external-spi-flash.html">
+                2. FX10 external QSPI write failure
+              </a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next articles">
+            <span class="disabled">First article</span>
+            <a href="01-fx10-external-spi-flash.html">Next: FX10 external QSPI write failure</a>
+          </nav>
+
+          <div class="repository-note">
+            <strong>Scope</strong>
+            <p>
+              These notes document my own measurements and fixes on the NRV camera system. Check the active RTL range whenever the camera count or port configuration changes.
+            </p>
+          </div>
+
+          <footer class="page-footer">
+            <span>Jay Tech Notes</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

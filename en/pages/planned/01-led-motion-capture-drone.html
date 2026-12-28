@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We proposed tracking onboard LEDs with infrared cameras to estimate 3D position and orientation in real time."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Research plan: Drone trajectory control with LED motion capture — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260830-mocap" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/planned/01-led-motion-capture-drone.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/planned/01-led-motion-capture-drone.html" />
+  </head>
+  <body class="planned-detail-page drone-mocap-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/planned/01-led-motion-capture-drone.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>LED motion capture for drones</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Capstone proposal</span>
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html#drone-motion-capture">
+            Back to the drone project
+          </a>
+
+          <nav class="chapter-switcher" aria-label="LED motion capture articles">
+            <span class="chapter-switcher-label">Drone research series</span>
+            <div>
+              <a class="current" href="01-led-motion-capture-drone.html" aria-current="page">
+                1. Research plan
+              </a>
+              <a href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+              <a href="03-mocap-second-implementation.html">3. Second four-camera prototype</a>
+              <a href="04-mocap-flight-validation.html">4. Flight control and accuracy tests</a>
+            </div>
+          </nav>
+
+          <h1>Research plan for LED-based flight control</h1>
+          <p class="lead">
+            We proposed tracking onboard LEDs with infrared cameras to estimate 3D position and orientation in real time. The goal was to enter a route on a phone, have the drone follow it, and review the actual flight. For acquisition and checkerboard tracking, see
+            <a href="02-mocap-initial-implementation.html">the first implementation</a>.
+          </p>
+
+          <div class="scope-note thesis-summary-note" role="note">
+            <strong>Research overview</strong>
+            <span>
+              This capstone project by Doyeon Kim, Junha Myung, and Jaeyeon Park started with four-camera checkerboard tracking. We then built the cage and flight controller. The <a href="04-mocap-flight-validation.html">flight tests</a> and
+              <a href="../../assets/dttcs/dttcs-thesis.pdf">undergraduate thesis</a> present the final results.
+            </span>
+          </div>
+
+          <figure class="doc-figure planned-hero">
+            <img
+              src="../../../assets/drone-motion-capture-system.png"
+              alt="Four-camera tracking with Jetson and phone-based route entry"
+            />
+            <figcaption>
+              Concept: four cameras, onboard IR LEDs, Jetson processing, and route input on a smartphone.
+            </figcaption>
+          </figure>
+
+          <section class="doc-section searchable-section" id="topic" data-search-title="1. Research question and objectives">
+            <h3>1. Research question and objectives</h3>
+            <p>
+              Our thesis, “Drone Trajectory Tracking Control Using Motion Capture,” explores how accessible cameras and embedded computing can support indoor positioning and control at a lower cost than commercial systems.
+            </p>
+            <p>
+              We aimed to combine imagery, 3D pose estimation, trajectory error, and flight commands in one feedback loop inside a protected flight area. Prof. Duk-Sun Shim supervised the project at Chung-Ang University’s Control and Robot SLAM Lab.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="background" data-search-title="2. Motivation">
+            <h3>2. Motivation</h3>
+            <h4>An independent position reference</h4>
+            <p>
+              Testing indoor autonomy requires a reference independent of onboard sensor drift. External 3D measurements let us compare the commanded and flown trajectories quantitatively.
+            </p>
+            <h4>Cost of commercial systems</h4>
+            <p>
+              Cameras, space, proprietary software, and upkeep all contribute to cost. We built our own measurement system and checked it against an independent reference.
+            </p>
+            <h4>Why build our own?</h4>
+            <p>
+              Commodity sensors and embedded hardware lower the entry cost. We can adapt the estimator and hardware to the experiment and feed measurements directly into the flight controller.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="system" data-search-title="System design">
+            <h3>3. System design</h3>
+            <p>
+              Four infrared global-shutter cameras around the cage observe the LEDs from different angles. Global shutters reduce row timing distortion. Exposure still needs adjustment to limit blur. Multiple views give us 3D position and orientation.
+            </p>
+            <ol class="thesis-process-list">
+              <li><strong>Acquisition</strong><span>Observe the markers simultaneously from four cameras.</span></li>
+              <li><strong>Pose estimation</strong><span>Recover the 3D state from multiple views.</span></li>
+              <li><strong>Trajectory error</strong><span>Compare the requested path with the live trajectory.</span></li>
+              <li><strong>Flight control</strong><span>Send commands to reduce the error.</span></li>
+            </ol>
+            <p>
+              The original design assigned four-channel processing, error calculation, and command transmission to a Jetson Orin Nano Super. A phone-based web app would handle path entry and results without console commands.
+            </p>
+            <div class="wiki-panel thesis-equipment-note">
+              <h4>Equipment and proposed build</h4>
+              <p>
+                I already owned the Jetson Orin Nano Super and Arducam 1MP × 4 OV9281 CamArray Kit. The proposal also called for an ESP32-S2 drone kit, four IR transceiver sensors, safety netting, a frame, a microSD card, and wiring.
+              </p>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="role" data-search-title="4. Responsibilities">
+            <h3>4. Responsibilities</h3>
+            <p>The original proposal assigned the following work.</p>
+            <dl class="thesis-role-list">
+              <div>
+                <dt>Jaeyeon Park</dt>
+                <dd>
+                  Develop the IR marker tracking software and convert multicamera observations into trajectories for the controller.
+                </dd>
+              </div>
+              <div>
+                <dt>Team member 1</dt>
+                <dd>Build the test aircraft with IR markers and control hardware.</dd>
+              </div>
+              <div>
+                <dt>Team member 2</dt>
+                <dd>Develop remote control and the smartphone path-entry app.</dd>
+              </div>
+            </dl>
+            <p>
+              Doyeon Kim, Junha Myung, and Jaeyeon Park shared background research, specifications, design, testing, revisions, reporting, and presentation.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="validation" data-search-title="5. Quantitative validation">
+            <h3>5. Quantitative validation</h3>
+            <p>
+              We initially considered a linear motor stage. For the actual tests, we rented the Gyeonggi XR Center studio and recorded the same target simultaneously with OptiTrack and our four cameras. See the <a href="04-mocap-flight-validation.html">validation report</a>.
+            </p>
+            <ul class="thesis-check-list">
+              <li><strong>Accuracy</strong> — position estimates at rest and in motion</li>
+              <li><strong>Repeatability</strong> — consistency over repeated runs of the same path</li>
+              <li><strong>Tracking Error</strong> — difference between requested and actual trajectories</li>
+              <li><strong>Closed-loop Stability</strong> — stability of real-time measurement and control</li>
+            </ul>
+            <p>
+              For circular flights, we measured distance to the nearest point on the path and distance to the commanded point at that instant. For the distinction and results, see <a href="../../assets/dttcs/dttcs-thesis.pdf#page=29">Chapter 4 of the thesis</a>.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="schedule" data-search-title="6. Schedule">
+            <h3>6. Schedule</h3>
+            <p>Our June 30, 2026 proposal covered July through November. For actual progress, see the <a href="02-mocap-initial-implementation.html">first prototype</a>.</p>
+            <div class="thesis-table-wrap">
+              <table class="thesis-schedule-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Period</th>
+                    <th scope="col">Work</th>
+                    <th scope="col">Exit criterion</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">July</th>
+                    <td>Research, requirements, design</td>
+                    <td>Finalize blocks and specifications</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">July–August</th>
+                    <td>Develop the tracker and build the drone</td>
+                    <td>Test core modules independently</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">August–September</th>
+                    <td>Integrate remote flight control and the phone app</td>
+                    <td>Connect route entry to control</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">September–October</th>
+                    <td>Reference tests and refinement</td>
+                    <td>Evaluate accuracy and repeatability</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">October–November</th>
+                    <td>Thesis, final assembly, and presentation</td>
+                    <td>Demonstrate the system and complete the report</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="result" data-search-title="7. Intended outcome">
+            <h3>7. Intended outcome</h3>
+            <p>
+              An indoor testbed showing the requested route, live trajectory, error, and control results together. The thesis, demo, and presentation document the implementation and experiments.
+            </p>
+            <p>
+              Integrating the hardware, vision, control, and user interface gives us a platform for repeatable drone experiments.
+            </p>
+          </section>
+
+          <p class="bottom-author">by jy</p>
+
+          <nav class="article-pager" aria-label="Drone article navigation">
+            <a class="pager-link pager-prev" href="../../index.html#drone-motion-capture">
+              Drone project
+            </a>
+            <a class="pager-link pager-next" href="02-mocap-initial-implementation.html">2. First four-camera prototype</a>
+          </nav>
+
+          <p class="repository-note">
+            Research goals, system design, and schedule from the original capstone proposal.
+          </p>
+
+          <footer class="page-footer">
+            <span>Undergraduate research log</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

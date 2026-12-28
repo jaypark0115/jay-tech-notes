@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We mapped the board to an 11 × 9 one-hot grid and represented weight by spike frequency in a fixed window."
+    />
+    <title>AI semiconductor competition 1: BallControl inputs</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/ai-semi-01-problem-and-design.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/ai-semi-01-problem-and-design.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/ai-semi-01-problem-and-design.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>2025 National Student AI Semiconductor Circuit Design Competition · Team Banjjak Banjjak</span>
+            <div class="kicker-actions"><span class="draft-label">1 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a class="current" href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <h1>1. BallControl inputs and outputs</h1>
+          <p class="lead">
+              We mapped the board to an 11 × 9 one-hot grid and represented weight by spike frequency in a fixed window. A worked example shows how these inputs drive four directional outputs.
+            </p>
+
+          <section class="case-summary" aria-labelledby="ai1-summary-title">
+            <div>
+              <h2 id="ai1-summary-title">Interface specification</h2>
+              <p>
+              The circuit receives digital coordinates and weight. One of 99 cells on a 30 × 30 cm board is active. Weight controls how often it spikes. The outputs are +X, −X, +Y, and −Y events.
+            </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Board</dt><dd>30×30cm</dd></div>
+              <div><dt>Ball weight</dt><dd>1~30g</dd></div>
+              <div><dt>Target</dt><dd>1 cm radius at center</dd></div>
+              <div><dt>Outputs</dt><dd>+X · −X · +Y · −Y</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="constraints" data-search-title="Task and coordinates">
+            <h2>Task and coordinates</h2>
+            <p>
+              The origin is (0, 0). X ranges from −5 to +5, Y from −4 to +4. These 99 coordinates map to 99 input neurons. The physical target is a 1 cm radius.
+            </p>
+            <p>
+              We supplied discrete coordinates directly so we could test directional responses independently of the position sensor. Each cell is one unit of the control model.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">From physical inputs to digital control</div>
+              <img
+                src="../../../assets/ai-semi-ballcontrol-system.png"
+                alt="BallControl input, SNN, and motor layers"
+              />
+              <figcaption>
+              The final system diagram shows how position and weight drive the four directions.
+            </figcaption>
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Physical condition</th><th>Circuit representation</th><th>Design rationale</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>30 × 30 cm board</td><td>11 × 9 grid</td><td>Reduce continuous position to 99 cells</td></tr>
+                  <tr><td>Center target</td><td>(0, 0)</td><td>Sign gives direction, magnitude gives distance</td></tr>
+                  <tr><td>1 cm radius at center</td><td>Physical stopping criterion</td><td>Determine whether the ball has reached the center</td></tr>
+                  <tr><td>1–30 g ball</td><td>Digital weight and spike rate</td><td>Heavier balls receive more repeated stimuli</td></tr>
+                  <tr><td>Board tilt</td><td>Four output neurons</td><td>Separate +X, −X, +Y, and −Y events</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="position-encoding" data-search-title="One-hot position encoding">
+            <h2>One-hot position encoding</h2>
+            <p>
+              Each X and Y combination activates exactly one neuron. The resulting vector selects the excitatory and inhibitory connections for that cell.
+            </p>
+            <p>
+              One-hot coding needs more wires than binary coordinates but maps each cell directly to one weight row. Cells with equal X but different Y can have distinct connections. A finer grid increases both neuron count and weight memory.
+            </p>
+            <div class="case-flow" style="--flow-count: 4" aria-label="One-hot grid encoding">
+              <div class="case-flow-step">
+                <span>Coordinates</span>
+                <strong>(x, y)</strong>
+                <small>x∈[−5,5], y∈[−4,4]</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Address calculation</span>
+                <strong>11 × 9 grid index</strong>
+                <small>Select the neuron at the current position</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Input vector</span>
+                <strong>99-bit one-hot</strong>
+                <small>Only the selected cell is 1</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Network</span>
+                <strong>99 → 32 connections</strong>
+                <small>Apply position-specific excitation and inhibition</small>
+              </div>
+            </div>
+            <p>
+              At (+3, +4), the active input drives the hidden layer and promotes firing on −X and −Y, the directions toward the origin.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="weight-encoding" data-search-title="Encoding weight as a firing rate">
+            <h2>Encoding weight as a firing rate</h2>
+            <p>
+              A one-shot input encodes only position. To encode weight, the circuit emits a spike whenever
+              <code>counter &lt; weight</code> within the time window. Higher digital weights generate more events.
+            </p>
+            <p>
+              In the first experiment, <code>Input_Neuron_SingleShot</code> fires once at enable, so weight has no effect at a fixed position. In the second experiment,
+              <code>Input_Neuron_RateEncoder</code> takes <code>ball_weight</code> and produces that many spikes in the window. Position selects the weight row and mass determines how often it contributes.
+            </p>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Position input</span>
+                <h3>Spatial encoding</h3>
+                <p>One of 99 neurons identifies the current cell.</p>
+              </article>
+              <article class="case-card">
+                <span>Weight input</span>
+                <h3>Temporal stimulation</h3>
+                <p>A 15 g ball maps to 123 and a 30 g ball to 255.</p>
+              </article>
+            </div>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Parameter</th><th>Experiment 1</th><th>Experiment 2</th></tr></thead>
+                <tbody>
+                  <tr><td>Input neuron</td><td><code>Input_Neuron_SingleShot</code></td><td><code>Input_Neuron_RateEncoder</code></td></tr>
+                  <tr><td>Top-level inputs</td><td><code>ball_x</code>, <code>ball_y</code>, <code>start</code></td><td>Original inputs plus <code>ball_weight</code></td></tr>
+                  <tr><td>Weight encoding</td><td>None</td><td>Firing rate within a window</td></tr>
+                  <tr><td>Neuron settings</td><td>THRESHOLD 40 · LEAK_SHIFT 4</td><td>THRESHOLD 300 · LEAK_SHIFT 6</td></tr>
+                  <tr><td>Test objective</td><td>Check coordinate-to-direction mapping</td><td>Compare responses to position and mass</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="worked-example" data-search-title="Example: (+3, +4) at 15 g">
+            <h2>Example: (+3, +4) at 15 g</h2>
+            <p>
+              The ball is above and to the right of the center. Its grid cell excites −X and −Y and suppresses +X and +Y through position-specific weights.
+            </p>
+            <p>
+              At 15 g the encoder receives 123. Repeated spikes build membrane potential in both layers. Each threshold crossing adds to a directional count. We subtract −X spikes from X and −Y spikes from Y to get the next simulated position and evaluate the response.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="Position and mass converted to directional spikes">
+              <div class="case-flow-step">
+                <span>Current state</span>
+                <strong>(+3, +4), 15g</strong>
+                <small>Upper right of center</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Spatial encoding</span>
+                <strong>One of 99 active</strong>
+                <small>Select the current weight row</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Temporal encoding</span>
+                <strong>digital weight 123</strong>
+                <small>Input rate over 100 steps</small>
+              </div>
+              <div class="case-flow-step">
+                <span>SNN response</span>
+                <strong>−X and −Y spikes</strong>
+                <small>Accumulate potential toward the center</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Output decoding</span>
+                <strong>Spikes per direction</strong>
+                <small>Apply the discrete motion model</small>
+              </div>
+            </div>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="output-definition" data-search-title="Defining the outputs">
+            <h2>Defining the outputs</h2>
+            <p>
+              Count spikes on each channel over the same window. Subtract opposite channel counts to obtain the net command for each axis. Waveforms show how channels correspond to directions.
+            </p>
+            <p>
+              Positive X calls for −X, and negative X calls for +X. Y follows the same rule. With one cell per spike, (+3, +4) requires three −X and four −Y spikes. We compared observed counts with these targets.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Output neuron</th><th>Meaning</th><th>Example correction</th></tr></thead>
+                <tbody>
+                  <tr><td>+X</td><td>Positive X event</td><td>Increases left of center</td></tr>
+                  <tr><td>−X</td><td>Negative X event</td><td>Increases right of center</td></tr>
+                  <tr><td>+Y</td><td>Positive Y event</td><td>Increases below center</td></tr>
+                  <tr><td>−Y</td><td>Negative Y event</td><td>Increases above center</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Between input and output, the FSM schedules membrane updates in the hidden and output layers. Next we trace a spike through weighting, leak, threshold, and reset in RTL.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a class="current" href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next SNN competition articles">
+            <a class="pager-link pager-prev" href="ai-semi-00-overview.html">Project overview</a>
+            <a class="pager-link pager-next" href="ai-semi-02-snn-control-rtl.html">Next: SNN controller</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

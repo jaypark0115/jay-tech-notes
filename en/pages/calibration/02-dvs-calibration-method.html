@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="As with a conventional camera, we want parameters that make image or event coordinates useful for measurement."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Calibrating an NRV DVS — Calibration guide</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/calibration/02-dvs-calibration-method.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/calibration/02-dvs-calibration-method.html" />
+  </head>
+  <body>
+<div class="site-shell">
+<main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/calibration/02-dvs-calibration-method.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Calibration guide</span>
+            <div class="kicker-actions">
+              <span class="draft-label">Technical guide</span>
+
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html">Back to Jay Tech Notes</a>
+
+          <nav class="chapter-switcher" aria-label="Calibration chapters">
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a class="current" href="02-dvs-calibration-method.html" aria-current="page">2. Calibrating an NRV DVS</a>
+              <a href="03-capture-preparation.html">3. Capture setup</a>
+              <a href="04-calibration-workflow.html">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <h1 id="nrv-dvs-calibration-method">
+            2. Calibrating an NRV DVS
+          </h1>
+          <p class="lead">
+            As with a conventional camera, we want parameters that make image or event coordinates useful for measurement. A DVS responds to changes in brightness, so the target must generate events at known points over time.
+          </p>
+
+          <div class="scope-note" role="note">
+            <strong>In this section</strong>
+            <span>
+              How brightness changes produce observations, why we use a blinking asymmetric circle grid, and how to configure the target.
+            </span>
+          </div>
+
+          <section
+            class="doc-section searchable-section"
+            id="difference-from-conventional-cameras"
+            data-search-title="2.1 How a DVS differs from a CIS camera"
+          >
+            <h3>2.1 How a DVS differs from a CIS camera</h3>
+            <p>
+              A CIS camera records the full intensity image on each frame. A static checkerboard or circle grid is visible in that intensity pattern.
+            </p>
+            <p>
+              An NRV DVS reports changes at individual pixels. A stationary board that looks sharp in a CIS image may generate almost no events.
+            </p>
+            <p>
+              Varying the brightness of the target over time creates events at known locations.
+            </p>
+
+            <figure class="doc-figure comparison-figure">
+              <div class="figure-label">CIS camera vs. NRV DVS</div>
+              <div class="figure-grid two-up">
+                <div>
+                  <img
+                    src="../../../assets/frame-camera-full-brightness-pattern.jpg"
+                    alt="Full CIS view of the asymmetric grid"
+                  />
+                  <span>CIS: full intensity pattern</span>
+                </div>
+                <div>
+                  <img
+                    src="../../../assets/github-dvs-5.png"
+                    alt="DVS response to changing brightness"
+                  />
+                  <span>DVS: events where brightness changed</span>
+                </div>
+              </div>
+              <figcaption>
+                A DVS needs a change in brightness to produce calibration observations.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="why-event-generation-is-required"
+            data-search-title="2.2 Generating events"
+          >
+            <h3>2.2 Generating events</h3>
+            <p>
+              We want distinct ON and OFF events at known target coordinates. The target can blink, move, or change brightness. Here I display a blinking circle grid on a monitor.
+            </p>
+            <p>
+              Each circle alternates between light and dark. A dark-to-light transition produces ON events around the circle boundary. The reverse produces OFF events. Repeating these transitions provides a stable set of observations.
+            </p>
+
+            <figure class="doc-figure comparison-figure">
+              <div class="figure-label">ON and OFF events</div>
+              <div class="figure-grid two-up">
+                <div>
+                  <img
+                    src="../../../assets/github-dvs-2.png"
+                    alt="Light dots on gray"
+                  />
+                  <span>Brightening → ON events</span>
+                </div>
+                <div>
+                  <img
+                    src="../../../assets/github-dvs-3.png"
+                    alt="Dark dots on gray"
+                  />
+                  <span>Darkening → OFF events</span>
+                </div>
+              </div>
+              <figcaption>
+                Blinking produces both polarities around known points.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="why-blinking-circle-grid-is-used"
+            data-search-title="2.3 Why use a blinking asymmetric circle grid?"
+          >
+            <h3>2.3 Why use a blinking asymmetric circle grid?</h3>
+            <p>
+              The target must generate events, provide a repeatable center for each point, and allow consistent indexing. Each feature of the grid addresses one requirement.
+            </p>
+
+            <div class="rationale-grid" aria-label="Why blink and stagger the rows?">
+              <div class="rationale-card">
+                <span>01 · Blinking</span>
+                <strong>Make the target visible</strong>
+                <p>
+                  Alternating intensities deliberately produce ON and OFF events at the reference points.
+                </p>
+              </div>
+              <div class="rationale-card">
+                <span>02 · Circles</span>
+                <strong>Measure each center</strong>
+                <p>
+                  Separated boundaries form independent clusters of events from which we can estimate circle centers.
+                </p>
+              </div>
+              <div class="rationale-card">
+                <span>03 · Asymmetry</span>
+                <strong>Index the points</strong>
+                <p>
+                  The alternating row offsets give the detector a recognizable layout for assigning row and column indices.
+                </p>
+              </div>
+            </div>
+
+            <p class="rationale-summary">
+              <strong>In short:</strong> Blinking makes the target visible, circles give us centers, and asymmetry gives us an order.
+            </p>
+
+            <p>
+              With enough separation, events from one circle stay distinct from those of its neighbors. The boundary provides enough geometry to locate its center across a range of viewing angles and positions.
+            </p>
+            <p>
+              Checkerboard corners are harder to reconstruct. Several edges meet at one point, so opposite polarities can overlap or spread around the intersection. Camera motion, blink timing, and display refresh can shift the detected corner. A monitor may update a flashing corner in stages, leaving a smeared or broken response. Isolated circles produce simpler local clusters.
+            </p>
+            <p>
+              Staggered rows also resolve orientation ambiguities and help the detector assign the same point indices from one view to the next.
+            </p>
+            <p>
+              A monitor lets us control the transitions without a printed board or separate flashing light.
+            </p>
+
+            <figure class="doc-figure comparison-figure">
+              <div class="figure-label">Checkerboard corners vs. isolated circles</div>
+              <div class="figure-grid two-up">
+                <div>
+                  <img
+                    src="../../../assets/github-dvs-8.jpg"
+                    alt="Overlapping events at checkerboard corners"
+                  />
+                  <span>Checkerboard: overlapping events at corners</span>
+                </div>
+                <div>
+                  <img
+                    src="../../../assets/asymmetric-circle-grid-corner-overlay.png"
+                    alt="Detected DVS circle centers"
+                  />
+                  <span>Asymmetric grid: separate target points</span>
+                </div>
+              </div>
+              <figcaption>
+                On the left, display refresh and blink timing can obscure the exact corner. Separate circles provide stable centers, while staggered rows establish a consistent order.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section
+            class="doc-section searchable-section"
+            id="calibration-pattern-configuration"
+            data-search-title="2.4 Configuring the pattern"
+          >
+            <h3>2.4 Configuring the pattern</h3>
+            <p>
+              Show the grid full screen on a gray background. Alternate each circle between bright and dark. The staggered arrangement distinguishes the orientation and point order.
+            </p>
+            <div class="concept-callout">
+              <span>Target geometry</span>
+              <h4>What is an asymmetric circle grid?</h4>
+              <p>
+                It is a set of isolated circular dots in staggered rows. The calibration points are their centers rather than intersections of edges.
+              </p>
+              <p>
+                Center spacing within a row and spacing between rows are constant by design. The offset between adjacent rows makes it easy to determine orientation and label the points consistently, a practical advantage in calibration.
+              </p>
+            </div>
+            <p>
+              Match the row count, column count, spacing, and diameter to the calibration software. Make the dots large enough for the DVS to distinguish them individually.
+            </p>
+            <p>
+              The reference project uses 11 columns and 4 rows on gray, alternating between 255 and 0. Adjust these settings for the display size, camera distance, and calibration setup.
+            </p>
+
+            <figure class="doc-figure pattern-figure">
+              <div class="figure-label">Asymmetric circle grid pattern</div>
+              <img
+                src="../../../assets/github-dvs-2.png"
+                alt="Full asymmetric grid with light dots"
+              />
+              <div class="pattern-specs" aria-label="Example configuration">
+                <span>Example: 11 columns</span>
+                <span>Example: 4 rows</span>
+                <span>Spacing: center to center</span>
+                <span>Stagger adjacent rows</span>
+                <span>Gray background</span>
+                <span>Bright 255 / dark 0</span>
+                <span>Adjust spacing and diameter to suit the setup</span>
+              </div>
+              <figcaption>
+                The grid supplies known reference points for both mono and stereo calibration.
+              </figcaption>
+            </figure>
+          </section>
+
+          <p class="transition-note">
+            With the pattern defined, the next step is preparing a stable setup for clean event capture.
+          </p>
+
+          <p class="bottom-author">By Jaeyeon Park</p>
+
+          <nav
+            class="chapter-switcher chapter-switcher-bottom"
+            aria-label="Calibration chapters"
+          >
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a class="current" href="02-dvs-calibration-method.html" aria-current="page">2. Calibrating an NRV DVS</a>
+              <a href="03-capture-preparation.html">3. Capture setup</a>
+              <a href="04-calibration-workflow.html">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next articles">
+            <a class="pager-link pager-prev" href="01-camera-calibration.html">
+              Previous: 1. What is camera calibration?
+            </a>
+            <a class="pager-link pager-next" href="03-capture-preparation.html">
+              Next: 3. Capture setup
+            </a>
+          </nav>
+
+          <p class="search-empty" role="status" hidden>
+            No sections match your search.
+          </p>
+          <p class="repository-note">English edition of my NRV DVS calibration guide.</p>
+
+
+          <footer class="page-footer">
+            <span>Camera calibration</span>
+            <a href="#top">Back to top</a>
+          </footer>
+</article>
+</main>
+    </div>
+  </body>
+</html>

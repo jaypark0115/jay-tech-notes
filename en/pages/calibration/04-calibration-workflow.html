@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Here’s how I use DVS Calibration."
+    />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Capture and processing — Calibration guide</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/calibration/04-calibration-workflow.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/calibration/04-calibration-workflow.html" />
+  </head>
+  <body class="calibration-workflow-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/calibration/04-calibration-workflow.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Calibration guide</span>
+            <div class="kicker-actions">
+              <span class="draft-label">User guide for the calibration app I built</span>
+            </div>
+          </div>
+
+          <a class="home-link" href="../../index.html">Back to Jay Tech Notes</a>
+
+          <nav class="chapter-switcher" aria-label="Calibration chapters">
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+              <a href="03-capture-preparation.html">3. Capture setup</a>
+              <a class="current" href="04-calibration-workflow.html" aria-current="page">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <h1>4. Capture and processing</h1>
+          <p class="lead">
+            Here’s how I use DVS Calibration. Keep the grid stationary and move the camera and tripod together between captures. Vary distance, angle, and image position. The app locates candidate circle centers in each segment and computes mono or stereo parameters from the selected observations.
+          </p>
+
+          <div class="scope-note" role="note">
+            <strong>What I implemented</strong>
+            <span>
+              I built the camera detection, segment capture, grid selection, coverage checks, mono and stereo solvers, and result export. This guide walks through the workflow.
+            </span>
+          </div>
+
+          <section class="doc-section searchable-section" id="overview" data-search-title="4.1 Start calibration from Viewer">
+            <h3>4.1 Start calibration from Viewer</h3>
+            <p>
+              Check the camera connection in DVS Viewer, then select <strong>Calibration</strong>. Viewer closes and the calibration app takes over the same connection.
+            </p>
+            <figure class="doc-figure workflow-figure workflow-entry-figure">
+              <img src="../../../assets/calibration-guide/01-open-calibration.png" alt="Calibration button in Viewer" />
+              <figcaption>Start calibration with Viewer’s <strong>Calibration</strong> button.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="setup" data-search-title="4.2 Check the cameras and physical dimensions">
+            <h3>4.2 Check the cameras and physical dimensions</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/01-setup.jpg" alt="DVS Calibration settings" />
+              <figcaption>
+                <strong>1.</strong> Confirm that the detected configuration matches the hardware.<br />
+                <strong>2.</strong> Enter rows, columns, measured spacing, and stereo baseline.<br />
+                <strong>3.</strong> Confirm the values and select <strong>Start live preview</strong>.
+              </figcaption>
+            </figure>
+            <p>
+              The app detects the model and mono or stereo configuration. All cameras use <strong>100 FPS</strong>,
+              <strong>10-frame accumulation</strong>, so there are no separate frame-rate or accumulation settings. Enter the spacing measured in Chapter 3 and the distance between camera reference points. If detection is wrong, use
+              <strong>Rescan</strong>.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="capture" data-search-title="4.3 Record different poses in Live Preview">
+            <h3>4.3 Record different poses in Live Preview</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/02-live-recording.jpg" alt="Live Preview during recording" />
+              <figcaption>
+                A red REC indicator and timer mark an active recording. After each segment, the app saves PNG files and ranks candidates in the background.
+              </figcaption>
+            </figure>
+            <p>
+              The preview runs at <strong>10 FPS</strong>. Motion may look uneven because the preview deliberately refreshes slowly. Check circle separation and background activity here.
+            </p>
+            <p>
+              After capture, PNG export and grid <strong>sorting continue in the background</strong>. Move on to the next pose without waiting for sorting to finish. <strong>Accepted pairs</strong> counts usable calibration inputs after sorting. A stereo pair counts only when both views of the same segment are valid.
+            </p>
+            <p>
+              Hold each pose for about <strong>5 seconds</strong>. Vary position, distance, and tilt across roughly <strong>40 segments</strong>. Toggle recording with
+              <kbd>S</kbd> or <strong>Start/Stop segment recording</strong>. <strong>Keep the camera and tripod stationary while REC is on.</strong>
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="review" data-search-title="4.4 Choose inputs in Review">
+            <h3>4.4 Choose inputs in Review</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/03-review.jpg" alt="Candidate sorting and coverage in Review" />
+              <figcaption>
+                Set the worker count, inspect coverage, and compare ranked candidates or select images manually. Once you have enough inputs, select
+                <strong>Start calibration</strong>.
+              </figcaption>
+            </figure>
+            <p>
+              Sorting detects grids at different blink phases, checks point order, scores the images, and selects up to three candidates per segment. Calibration runs later.
+            </p>
+            <figure class="doc-figure sorting-samples-figure">
+              <img src="../../../assets/calibration-guide/sorting-grid-samples.png" alt="Grid images at different blink phases" />
+              <figcaption>Images from different phases of the blinking display within one segment.</figcaption>
+            </figure>
+            <p>
+              Depending on PC performance, Review can sort <strong>1–5</strong> segments concurrently, with a default of three. To correct an automatic selection, use
+              <strong>Browse</strong>. For weak detections only, try
+              <strong>Rescan relaxed</strong>.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="rank" data-search-title="4.5 Interpreting candidate ranks">
+            <h3>4.5 Interpreting candidate ranks</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/04-rank-candidates.jpg" alt="Rank 1 to 3 candidates" />
+              <figcaption>
+                Rank 1 is the representative image. Ranks 2 and 3 are additional observations of the same stationary pose.
+              </figcaption>
+            </figure>
+            <p>
+              When all three candidates contain the same grid, the software <strong>averages the circle center coordinates</strong> to stabilize the estimate. Use Browse to replace any ranked image manually.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="coverage" data-search-title="4.6 Inspect coverage">
+            <h3>4.6 Inspect coverage</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/05-coverage-check.jpg" alt="Left and right coverage maps" />
+              <figcaption>
+                Check Device 0 and Device 1 separately. White regions lack grid observations.
+              </figcaption>
+            </figure>
+            <p>
+              Coverage Check shows which parts of the sensor have enough samples. If a large area is white, reposition the tripod to capture the grid there. Check both views for stereo.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="running" data-search-title="4.7 Monitor computation">
+            <h3>4.7 Monitor computation</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/06-calibration-running.jpg" alt="Calibration progress" />
+              <figcaption>Watch the progress bar and log. When complete, select <strong>Show result</strong>.</figcaption>
+            </figure>
+            <p>
+              Leave the inputs and camera configuration unchanged during computation. On failure, save the log and review the selected images.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="result" data-search-title="4.8 Review and archive results">
+            <h3>4.8 Review and archive results</h3>
+            <figure class="doc-figure workflow-figure">
+              <img src="../../../assets/calibration-guide/07-calibration-result.jpg" alt="Solver results" />
+              <figcaption>
+                Check Used pairs, reprojection RMS, epipolar error, and baseline difference together, then open the output folder.
+              </figcaption>
+            </figure>
+            <p>Use the following files to apply the calibration:</p>
+            <pre class="yaml-file-block"><code>calibration.yaml</code></pre>
+            <p>
+              The output folder also contains a CSV report of the pairs used and a run log detailing the calculation and rejected inputs. To reproduce the result, keep the <code>live_sampled_...</code> session folder with the YAML file.
+            </p>
+          </section>
+
+          <div class="transition-note" role="note">
+            <p>
+              <strong>Supported cameras:</strong> One or two Delta-01 or Delta-10 mono cameras, or Delta Stereo. Support for Delta Sigma is planned.
+            </p>
+            <p>
+              Measuring the relative pose between an event camera and another camera type requires additional integration with this workflow.
+            </p>
+          </div>
+
+          <p class="bottom-author">Implementation and documentation by Jaeyeon Park</p>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="Calibration chapters">
+            <span class="chapter-switcher-label">Calibration articles</span>
+            <div>
+              <a href="01-camera-calibration.html">1. What is camera calibration?</a>
+              <a href="02-dvs-calibration-method.html">2. Calibrating an NRV DVS</a>
+              <a href="03-capture-preparation.html">3. Capture setup</a>
+              <a class="current" href="04-calibration-workflow.html" aria-current="page">4. Capture and processing</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next articles">
+            <a class="pager-link pager-prev" href="03-capture-preparation.html">
+              Previous: 3. Capture setup
+            </a>
+            <span class="pager-link pager-disabled">Last article</span>
+          </nav>
+
+          <p class="repository-note">
+            This guide covers the NRV DVS calibration features I implemented.
+          </p>
+
+          <footer class="page-footer">
+            <span>Camera calibration</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

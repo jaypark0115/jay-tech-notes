@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why rectify DVS images? — Jay Tech Notes</title>
+<link rel="stylesheet" href="../../../styles.css?v=20260821-rectify-v2">
+<script src="../../../script.js" defer>
+</script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/rectify/01-why-rectification.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/rectify/01-why-rectification.html" />
+  </head>
+<body class="rectify-doc-page">
+<div class="site-shell">
+<main class="content-wrap" id="top">
+<article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/rectify/01-why-rectification.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+<div class="document-kicker">
+<span>Rectification guide</span>
+<div class="kicker-actions">
+<span class="draft-label">Motivation</span>
+</div>
+</div>
+<a class="home-link" href="../../index.html#nrv-dvs-rectify">Back to DVS rectification</a>
+<nav class="chapter-switcher">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a class="current" href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a href="02-rectification-principles.html">2. How rectification works</a>
+<a href="03-viewer-rectification.html">3. Using Viewer</a>
+</div>
+</nav>
+<h1>1. Why rectify DVS images?</h1>
+<p class="lead">Calibration measures lens distortion and camera geometry. Rectify applies those parameters to live event coordinates. This article explains why timing matters and how the corrected coordinates affect stereo matching, features, inference, and depth.</p>
+<aside class="scope-note">
+<strong>In this chapter</strong>
+<p>Applying calibration to live packets before stereo, feature matching, and inference.</p>
+</aside>
+<section class="doc-section searchable-section" id="calibration">
+<h3>1.1 Calibration measures, Rectify applies</h3>
+<p>Calibration saves lens and camera parameters in <code>calibration.yaml</code>. Saving the file alone leaves incoming event coordinates unchanged.</p>
+<p>Rectify Setup reads the file and prepares the map. When streaming begins, Rectify applies it to each packet.</p>
+<div class="rectify-flow-row" aria-label="Calibration to live DVS flow">
+<span>Calibration</span><b>→</b><span><code>calibration.yaml</code></span><b>→</b><span>Rectify Setup</span><b>→</b><span>Apply to live DVS</span>
+</div>
+</section>
+<section class="doc-section searchable-section" id="undistortion">
+<h3>1.2 Distortion shifts event coordinates</h3>
+<p>An actual lens can place a point away from its ideal pinhole projection. The discrepancy often grows toward the edges, making straight lines appear curved.</p>
+<div class="comparison-figure">
+<div class="figure-grid two-up">
+<figure>
+<img src="../../../assets/rectify/line-before.png" alt="Event lines before rectification">
+<figcaption>Rectify OFF</figcaption>
+</figure>
+<figure>
+<img src="../../../assets/rectify/line-after.png" alt="Event lines after rectification">
+<figcaption>Rectify ON</figcaption>
+</figure>
+</div>
+</div>
+<p><strong>Undistortion</strong> corrects a single camera using its calibrated lens model. <strong>Rectify</strong> corrects both lenses and brings corresponding points as close as possible to the same image row. NRV DVS remaps event locations rather than synthesizing an intensity image.</p>
+</section>
+<section class="doc-section searchable-section" id="realtime">
+<h3>1.3 Why process the live stream?</h3>
+<p>Offline correction is possible, but it cannot change the inputs already consumed by a live preview, stereo matcher, or inference engine.</p>
+<p>Apply Rectify upstream of any live feature that needs corrected coordinates.</p>
+<section class="rectify-topic" id="stereo-search">
+<h4>1.3.1 A smaller stereo search</h4>
+<p>Depth estimation starts by locating a left feature in the right view. Before rectification the search may cover a two-dimensional neighborhood. Afterward, corresponding points lie close to the same row and the search is mainly horizontal.</p>
+<p>A vertical range of ±4 pixels spans nine rows. Restricting it to one row reduces the vertical candidates ninefold, though overall runtime depends on the rest of the algorithm.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/stereo-epipolar-geometry.png" alt="Correspondences aligned by row">
+</figure>
+</section>
+<section class="rectify-topic" id="feature-search">
+<h4>1.3.2 More repeatable feature matches</h4>
+<p>Distortion changes a feature’s position and appearance across the field. Correcting coordinates before matching reduces these differences.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/sift-feature-matching-reference.png" alt="SIFT matches">
+</figure>
+<p>One study reported that radial correction increased feature repeatability from <strong>20% to 36%</strong> and the correct match rate from <strong>40% to 74%</strong>.</p>
+<p class="source-note">Source: <cite>sRD-SIFT: Keypoint Detection and Matching in Images With Radial Distortion</cite></p>
+</section>
+<section class="rectify-topic" id="ai-depth">
+<h4>1.3.3 Matching the geometry used in training</h4>
+<p>Many stereo and depth networks train on undistorted or rectified images. They rely on that geometry at inference time.</p>
+<p>Uncorrected inputs shift features and alter their shape. They may also violate a stereo model’s same-row assumption and degrade depth accuracy.</p>
+<p>Rectify brings live DVS coordinates into the geometry expected by models trained on corrected imagery.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/autonomous-stereo-depth.jpg" alt="Stereo depth example">
+</figure>
+<p>This mismatch can affect measured depth error. <cite>Depth Any Camera</cite> reported that switching from corrected perspective images to raw fisheye inputs increased depth RMSE from <strong>2.12 to 3.57</strong>.</p>
+<p class="source-note">Source: <cite>Depth Any Camera: Zero-Shot Metric Depth Estimation from Any Camera</cite></p>
+</section>
+<section class="rectify-topic" id="industry">
+<h4>1.3.4 Calibration during vehicle operation</h4>
+<p>Some driver assistance and autonomous driving systems restrict features or request recalibration if a mount moves or calibration fails.</p>
+<p>The diagram illustrates a common principle: camera geometry must be applied to operating data. Automotive implementations can differ from the NRV pipeline.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/autonomous-camera-calibration.png" alt="Vehicle camera calibration">
+</figure>
+<p class="source-note">Source: <a href="https://service.tesla.com/docs/Public/diy/modely/en_us/GUID-D6F7D1BC-193D-4A2E-99B0-E3BA3D41BDE2.html" target="_blank" rel="noopener noreferrer">Tesla Model Y DIY — Calibrating Cameras</a></p>
+<p>NRV DVS applies calibration in real time, so preview, recording, matching, and inference can consume corrected events directly.</p>
+</section>
+</section>
+<section class="doc-section searchable-section" id="viewer-path">
+<h3>1.4 Rectify precedes Viewer processing</h3>
+<p>Incoming raw packets pass through Rectify before preview or storage.</p>
+<p>Rectify looks up corrected coordinates and emits standard DVS packets. Downstream functions need no special format.</p>
+<figure class="rectify-overview">
+<img src="../../../assets/rectify/viewer-rectify-overview.svg" alt="DVS packets through Rectify and Viewer">
+</figure>
+</section>
+<div class="transition-note">
+<p>
+<strong>Next:</strong> Chapter 2 derives the mapping from a corrected output pixel back to the original sensor, starting with the lens model.</p>
+</div>
+<nav class="chapter-switcher chapter-switcher-bottom" aria-label="Rectification articles">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a class="current" href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a href="02-rectification-principles.html">2. How rectification works</a>
+<a href="03-viewer-rectification.html">3. Using Viewer</a>
+</div>
+</nav>
+<nav class="article-pager">
+<span class="pager-link pager-disabled" aria-disabled="true">First article</span>
+<a class="pager-link pager-next" href="02-rectification-principles.html">Next: 2. How rectification works</a>
+</nav>
+<p class="search-empty" role="status" hidden>No section titles match your search.</p>
+<footer class="page-footer">
+<span>Jay Tech Notes</span>
+<a href="#top">Back to top</a>
+</footer>
+</article>
+</main>
+</div>
+</body>
+</html>

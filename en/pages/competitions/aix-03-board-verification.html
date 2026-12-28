@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We first checked a single image using test_oneto exercise programming, preload, computation, readback, and postprocessing."
+    />
+    <title>AIX 2026 3: Testing 229 images on the board</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/aix-03-board-verification.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/aix-03-board-verification.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/aix-03-board-verification.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>AIX 2026 Deep Learning Hardware Design Competition · Team Gyeongiwonji</span>
+            <div class="kicker-actions"><span class="draft-label">3 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a class="current" href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <h1>3. FPGA validation on 229 images</h1>
+          <p class="lead">
+              We first checked a single image using <code>test_one</code> to exercise programming, preload, computation, readback, and postprocessing. We then changed only the image and repeated the run with the same bitstream and weights. The results below distinguish mAP, compute throughput, timing, and resources.
+            </p>
+
+          <section class="case-summary" aria-labelledby="aix3-summary-title">
+            <div>
+              <h2 id="aix3-summary-title">What counts as a pass?</h2>
+              <p>
+              We logged start/done, cycle counts, both head tensors, and detections for each image. A pass means execution, readback, and file generation succeeded. We measured detection accuracy separately by decoding both outputs, applying NMS, and computing mAP.
+            </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Dataset</dt><dd>229 near and far images, 2,959 labeled boxes</dd></div>
+              <div><dt>Input</dt><dd>1920 × 1080 source → 256 × 256 RGB</dd></div>
+              <div><dt>Evaluation</dt><dd>60 classes · IoU 0.50 · 11-point AP</dd></div>
+              <div><dt>Outputs</dt><dd>CONV14 8×8 + CONV20 16×16</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="verification-levels" data-search-title="Verification levels">
+            <h2>Verification levels</h2>
+            <p>
+              A wrong address can hide a correct result. A sign error changes the meaning of a byte. Even near-identical tensors can produce different NMS results if confidence rankings change. We tested small units before running the full set.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Level</th><th>Question</th><th>Evidence</th></tr></thead>
+                <tbody>
+                  <tr><td>Integer reference</td><td>Does quantization preserve detection quality?</td><td>INT8 software detector mAP 83.60%</td></tr>
+                  <tr><td>Layer comparison</td><td>Where do software and hardware first differ?</td><td>Compare tensors, addresses, packing, and signs</td></tr>
+                  <tr><td>test_one</td><td>Does one image pass through both heads?</td><td>done, cycle, CONV14·CONV20 readback</td></tr>
+                  <tr><td>test_all</td><td>Can we reset state and process 229 images in sequence?</td><td>229/229 executions and readbacks</td></tr>
+                  <tr><td>Detector</td><td>How do differences affect box and class predictions?</td><td>mAP, precision, and recall under identical decoding and NMS</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="verification-flow" data-search-title="Test sequence">
+            <h2>Test sequence</h2>
+            <div class="case-flow" style="--flow-count: 4" aria-label="FPGA test sequence">
+              <div class="case-flow-step">
+                <span>01 · Reference</span>
+                <strong>Integer software output</strong>
+                <small>Reference layers and heads</small>
+              </div>
+              <div class="case-flow-step">
+                <span>02 · test_one</span>
+                <strong>One complete run</strong>
+                <small>Program · preload · run · readback</small>
+              </div>
+              <div class="case-flow-step">
+                <span>03 · test_all</span>
+                <strong>229 consecutive images</strong>
+                <small>Fixed bitstream and weights</small>
+              </div>
+              <div class="case-flow-step">
+                <span>04 · detector</span>
+                <strong>Decode · NMS · mAP</strong>
+                <small>Evaluate both heads</small>
+              </div>
+            </div>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>test_one</span>
+                <h3>test_one</h3>
+                <p>
+                  Run one image through programming, preload, start/done, CONV14 and CONV20 readback, and postprocessing. Short iterations reveal address and sequencing errors quickly.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>test_all</span>
+                <h3>test_all</h3>
+                <p>
+                  Program once and preload weights once. For each of 229 images, change the input, reset state, poll done, preserve both heads, and record the outputs.
+                </p>
+              </article>
+            </div>
+            <p>
+              First compare byte counts and addresses, then packing and signedness. Check bias, activation, and requantization layer by layer before evaluating the detector. Locating the first divergence is more informative than inspecting final boxes alone.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="debug-sequence" data-search-title="How we isolated discrepancies">
+            <h2>How we isolated discrepancies</h2>
+            <p>
+              Similar box errors can arise from addresses, byte order, signs, requantization, or head scales. The script checks sizes and addresses and can dump packed 32-bit words to locate the first mismatch.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Symptom</th><th>First check</th><th>Resolution or criterion</th></tr></thead>
+                <tbody>
+                  <tr><td>Apparently random output</td><td>IFM/WGT/OFM base addresses and word counts</td><td>Align host and descriptor memory maps</td></tr>
+                  <tr><td>Mixed channel values</td><td>HWC/CHW and 32-bit packing</td><td>Match the byte order of four channels per pixel</td></tr>
+                  <tr><td>Backbone agrees but heads diverge</td><td>ReLU bypass, signed clamp, head scale</td><td>Treat CONV14 and CONV20 as signed INT8</td></tr>
+                  <tr><td>Wrong features at head two</td><td>Second Route input and concatenation order</td><td>Check skip address and channel stride</td></tr>
+                  <tr><td>Single pass works, repeated runs vary</td><td>Start/done, initialization, overwritten outputs</td><td>Log each image in one continuous session</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              After checking intermediate tensors we restored the 8 × 8 CONV14 branch alongside the 16 × 16 CONV20 head. The extra branch cost cycles and buffering. Evaluating both heads yielded 11.420687 fps and 78.60% mAP.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="dataset" data-search-title="Evaluation settings">
+            <h2>Evaluation settings</h2>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Property</th><th>Final setting</th></tr></thead>
+                <tbody>
+                  <tr><td>Images</td><td>229 CAPP test images, close and long range</td></tr>
+                  <tr><td>Source / FPGA input</td><td>1920×1080 → 256×256 RGB</td></tr>
+                  <tr><td>Classes / annotations</td><td>60 classes · 2,959 truth boxes</td></tr>
+                  <tr><td>Detection heads</td><td>8×8×195 CONV14 + 16×16×195 CONV20</td></tr>
+                  <tr><td>Candidate threshold</td><td>0.005</td></tr>
+                  <tr><td>Class-wise NMS</td><td>IoU 0.45</td></tr>
+                  <tr><td>mAP matching</td><td>IoU 0.50 · 11-point AP</td></tr>
+                  <tr><td>Precision/recall operating point</td><td>Score 0.24</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Interpreting the metrics</h3>
+            <p>
+              Intersection over union (IoU) measures box overlap. A match requires the correct class and IoU ≥ 0.50. Precision is the fraction of detections matched, recall the fraction of annotations recovered. F1 balances them. We varied confidence, calculated 11-point average precision per class, and averaged across classes for mAP.
+            </p>
+            <p>
+              We retained candidates down to 0.005 during decoding. Class-wise NMS suppressed duplicates at IoU 0.45. We reported precision and recall at score 0.24. These thresholds serve different purposes.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="accuracy" data-search-title="Detector results">
+            <h2>Detector results</h2>
+            <div class="result-band" aria-label="Board results">
+              <article><strong>229 / 229</strong><span>FPGA runs and two-head readback completed</span></article>
+              <article><strong>83.60%</strong><span>INT8 software reference mAP</span></article>
+              <article><strong>78.6049%</strong><span>FPGA detector mAP</span></article>
+              <article><strong>−4.9951%p</strong><span>Difference from INT8 software</span></article>
+            </div>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Metric</th><th>FPGA result</th></tr></thead>
+                <tbody>
+                  <tr><td>mAP</td><td>0.786049 · 78.60%</td></tr>
+                  <tr><td>Precision</td><td>0.697471</td></tr>
+                  <tr><td>Recall</td><td>0.754985</td></tr>
+                  <tr><td>F1</td><td>0.725089</td></tr>
+                  <tr><td>TP / FP / FN</td><td>2,234 / 969 / 725</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              For 2,959 annotations we obtained 2,234 true positives, 969 false positives, and 725 false negatives. Precision was 0.697471, recall 0.754985, and F1 0.725089. The mAP of 0.786049 summarizes precision and recall across thresholds, rather than the single operating point.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">Final detector evaluation on 229 images</div>
+              <img
+                src="../../../assets/aix-validation-table-crop.png"
+                alt="229 passes and mAP comparison: 83.60% software, 78.60% FPGA"
+              />
+
+            </figure>
+            <figure class="doc-figure">
+              <div class="figure-label">Software and FPGA boxes on the same image</div>
+              <img
+                src="../../../assets/aix-sw-vs-fpga-twohead.png"
+                alt="Side-by-side detections for the same input"
+              />
+              <figcaption>
+                A single image checks execution visually. Final metrics use all 229 images.
+              </figcaption>
+            </figure>
+            <p>
+              We looked for matching objects, missing boxes, and duplicates. To investigate the roughly 5.00-point gap between 83.60% software and 78.60% hardware mAP, compare quantization, packing, signedness, head scales, and postprocessing separately.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="performance" data-search-title="Timing scope and throughput">
+            <h2>Timing scope and throughput</h2>
+            <p>
+              At 100 MHz, 8,756,040 cycles per image on average correspond to 87.560404 ms, or 11.420687 fps. The counter runs from start through both heads. JTAG transfers, Python preprocessing, and detection postprocessing are outside that interval.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Interval</th><th>Measured value</th><th>Includes</th></tr></thead>
+                <tbody>
+                  <tr><td>FPGA cycle counter</td><td>87.560404ms · 11.420687 FPS</td><td>Accelerator computation only</td></tr>
+                  <tr><td>229-image JTAG session</td><td>1,807.586s</td><td>Programming, preload, readback, evaluation, fixed overhead</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The complete session took 1,807.586 seconds including programming, transfers, Python evaluation, and fixed waits. Keeping both timings separates computation from test infrastructure.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="implementation" data-search-title="Timing, resources, and power">
+            <h2>Timing, resources, and power</h2>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Property</th><th>Final result</th><th>Interpretation</th></tr></thead>
+                <tbody>
+                  <tr><td>Clock / WNS</td><td>100MHz / +0.111ns</td><td>Setup met</td></tr>
+                  <tr><td>WHS</td><td>+0.017ns</td><td>Hold met</td></tr>
+                  <tr><td>LUT</td><td>45,414 / 63,400 · 71.63%</td><td>Control, addressing, packing, reduction</td></tr>
+                  <tr><td>FF</td><td>46,000 / 126,800 · 36.28%</td><td>Pipeline and state registers</td></tr>
+                  <tr><td>BRAM</td><td>114.5 / 135 · 84.81%</td><td>Weight cache and feature buffers</td></tr>
+                  <tr><td>DSP</td><td>205 / 240 · 85.42%</td><td>Packed INT8 MAC and requantization</td></tr>
+                  <tr><td>Power</td><td>1.842W</td><td>Vivado routed power report</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Final utilization by function</div>
+              <img
+                src="../../../assets/aix-resource-utilization-crop.png"
+                alt="Utilization: LUT 71.63%, FF 36.28%, BRAM 84.81%, DSP 85.42%"
+              />
+              <figcaption>
+                BRAM and DSP use both exceeded 80%, limiting routing and timing headroom for more parallel lanes or buffers.
+              </figcaption>
+            </figure>
+            <figure class="doc-figure">
+              <div class="figure-label">Final throughput and power reports</div>
+              <img
+                src="../../../assets/aix-performance-power-crop.png"
+                alt="Compute rate 11.420687 fps and low-confidence 1.842 W power estimate"
+              />
+
+            </figure>
+            <p>
+              The critical path was the route from a cache write register to the BRAM input. I reviewed cache placement and connectivity alongside the arithmetic pipeline.
+            </p>
+            <p>
+              LUTs implement control, addressing, packing, and reduction. FFs hold pipeline and FSM state. BRAM stores weights and features. DSPs handle MACs and rescaling. At 84.81% BRAM and 85.42% DSP use, additional lanes also need buffer space and feasible routing. Vivado estimated 1.842 W.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="debugging" data-search-title="Mismatch checklist">
+            <h2>Mismatch checklist</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Data format</span>
+                <h3>Check packing and signedness</h3>
+                <p>Compare HWC byte order, activation signs, and head ranges against software.</p>
+              </article>
+              <article class="case-card">
+                <span>Addressing</span>
+                <h3>Check descriptors and DDR offsets</h3>
+                <p>Trace the second Route input and both head addresses in layer dumps.</p>
+              </article>
+              <article class="case-card">
+                <span>Integer arithmetic</span>
+                <h3>Check requantization boundaries</h3>
+                <p>Compare bias, ReLU bypass, multiplier, shift, and clamp in order.</p>
+              </article>
+              <article class="case-card">
+                <span>Decision</span>
+                <h3>Relate tensor differences to detections</h3>
+                <p>Compare mismatch rates with two-head mAP.</p>
+              </article>
+            </div>
+            <p>
+              Start at the first divergent layer. After Route, inspect saved features and concatenation order. At a head, check ReLU bypass, signed clamping, and scales. If small tensor differences cause a large mAP change, examine decode confidence and NMS.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a class="current" href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next AIX articles">
+            <a class="pager-link pager-prev" href="aix-02-fpga-architecture.html">Previous: FPGA architecture</a>
+            <a class="pager-link pager-next" href="../../index.html#competition-case-studies">Competition projects</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

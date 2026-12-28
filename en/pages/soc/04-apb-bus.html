@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="What connects to an SoC bus? These notes trace APB transfers down to the conditions and register maps we implemented in the Soongsil labs." />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>APB control bus — SoC and FPGA notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/soc/04-apb-bus.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/soc/04-apb-bus.html" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/soc/04-apb-bus.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>SoC and FPGA study notes</span>
+            <div class="kicker-actions"><span class="draft-label">Soongsil undergraduate research internship</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#hardware-notes">Back to SoC and FPGA notes</a>
+          <nav class="chapter-switcher" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a class="current" href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <h1>1. APB Control Bus</h1>
+          <p class="lead">
+            What connects to an SoC bus? These notes trace APB transfers down to the conditions and register maps we implemented in the Soongsil labs.
+          </p>
+          <div class="scope-note">
+            <strong>Key questions</strong>
+            <span>What does a bus do? Why APB? How do PSEL, PENABLE, and PREADY interact? How does RTL decode addresses and generate enables?</span>
+          </div>
+
+          <section class="doc-section searchable-section" id="what-is-bus" data-search-title="1.1 What is a bus?">
+            <h3>1.1 What is a bus?</h3>
+            <p>
+              A bus is a set of signals shared by hardware blocks. A schematic shows address, data, control, and response lines. In RTL they appear as wires and registers such as <code>PADDR</code>, <code>PWDATA</code>, <code>PWRITE</code>, <code>PREADY</code>. Synthesis turns these into physical interconnect, multiplexers, decoders, register slices, and routing logic.
+            </p>
+            <p>
+              A bus protocol specifies who initiates a transaction, its address and direction, and when it completes. Within AMBA, APB targets peripheral registers, AHB supports faster internal transfers, and AXI uses independent channels for high throughput.
+            </p>
+            <div class="definition-grid">
+              <article>
+                <h4>Master</h4>
+                <p>Initiates transactions by issuing addresses and read or write requests. Examples include CPUs, DMA engines, and an AXI master model in a testbench.</p>
+              </article>
+              <article>
+                <h4>Slave</h4>
+                <p>Responds within a selected address range, as a register block, SRAM, UART, or I²C controller would.</p>
+              </article>
+              <article>
+                <h4>Address map</h4>
+                <p>Maps address ranges to hardware blocks. It is the contract between software and the SoC.</p>
+              </article>
+              <article>
+                <h4>Register map</h4>
+                <p>Defines register fields at each offset inside a selected device. RTL implements it through address decoding.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="what-is-apb" data-search-title="1.2 What is APB?">
+            <h3>1.2 What is APB?</h3>
+            <p>
+              The Advanced Peripheral Bus is designed for simple control: setting sensor modes, masking interrupts, reading status, or starting a unit. Unlike AXI it does not use multiple independent channels or outstanding transactions. Each transfer has setup and access phases.
+            </p>
+            <p>
+              Lab 2 writes A and B and reads C. Lab 3 extends this to SRAM and commands, and Lab 4 adds interrupts. The same interface supports register access, hardware startup, buffering, and completion status.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab2 APB register block</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab2-block.png" alt="Lab2 APB register block" />
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Signal</th><th>Direction</th><th>Meaning</th><th>Lab observation</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>PSEL</td><td>master → slave</td><td>Selects the APB peripheral</td><td>Only the decoded peripheral responds.</td></tr>
+                  <tr><td>PENABLE</td><td>master → slave</td><td>Indicates the access phase after setup</td><td>Check write completion and returned data here.</td></tr>
+                  <tr><td>PWRITE</td><td>master → slave</td><td>1 for write, 0 for read</td><td>Selects the appropriate enable.</td></tr>
+                  <tr><td>PADDR</td><td>master → slave</td><td>Register or memory offset</td><td>Compare against each mapped address.</td></tr>
+                  <tr><td>PWDATA</td><td>master → slave</td><td>32-bit write data</td><td>Stored in A or B in Lab 2.</td></tr>
+                  <tr><td>PRDATA</td><td>slave → master</td><td>Read data</td><td>Address selects a register or SRAM through a mux.</td></tr>
+                  <tr><td>PREADY</td><td>slave → master</td><td>Indicates completion</td><td>Simple labs respond immediately. The final peripheral generates a one-cycle pulse during access.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="transfer" data-search-title="APB transfer sequence">
+            <h3>1.3 Transfer sequence</h3>
+            <p>
+              Setup establishes address, direction, and write data. During access the peripheral handles the request. PREADY completes the transfer.
+            </p>
+            <ol class="sequence-list">
+              <li><strong>Idle:</strong> No transfer: PSEL=0. Registers retain their values.</li>
+              <li><strong>Setup phase:</strong> PSEL=1, PENABLE=0. The master stabilizes PADDR, PWRITE, and PWDATA.</li>
+              <li><strong>Enable phase:</strong> PSEL=1, PENABLE=1. The peripheral accepts a write or prepares PRDATA.</li>
+              <li><strong>Ready:</strong> PREADY=1 completes the transfer. PREADY=0 extends the access phase.</li>
+            </ol>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">APB setup/enable timing</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab2-timing.png" alt="APB setup/enable timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="lab-rtl" data-search-title="1.4 RTL in Labs 2–4">
+            <h3>1.4 RTL in Labs 2–4</h3>
+            <p>
+              Lab 2 converts APB signals into register enables by checking both address and phase. The RTL generates internal enables during setup (<code>PSEL=1</code>, <code>PENABLE=0</code>) and signals completion during access (<code>PSEL=1</code>, <code>PENABLE=1</code>) by asserting <code>PREADY</code>. Address interpretation and bus completion are separate events.
+            </p>
+            <div class="rtl-card">
+              <span>Lab2_ApbIfBlk.v: register access</span>
+              <pre><code>assign wWrEnInA = ((iPsel == 1'b1) & (iPenable == 1'b0)
+                 & (iPwrite == 1'b1) & (iPaddr == 16'h0000)) ? 1'b1 : 1'b0;
+
+assign wWrEnInB = ((iPsel == 1'b1) & (iPenable == 1'b0)
+                 & (iPwrite == 1'b1) & (iPaddr == 16'h0004)) ? 1'b1 : 1'b0;
+
+assign oPready  = (iPsel == 1'b1 && iPenable == 1'b1) ? 1'b1 : 1'b0;</code></pre>
+            </div>
+            <p>
+              Lab 3-1 maps 0x4000, 0x4004, 0x4008, and 0x400C to four SRAM words. The RTL uses <code>PADDR[3:2]</code> as the index. Software sees an address. Hardware produces chip select, write enable, address, and data signals.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab3-1 register map</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab3-register-map.png" alt="Lab3-1 register map" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab3-1 APB-to-SRAM block</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab3-block.png" alt="Lab3-1 APB-to-SRAM block" />
+            </figure>
+            <div class="rtl-card">
+              <span>Lab3_1_ApbIfBlk.v: APB address to SRAM controls</span>
+              <pre><code>assign wWrEn = ((iPsel == 1'b1) & (iPenable == 1'b0) & (iPwrite == 1'b1)
+              & (iPaddr == 16'h4000 || iPaddr == 16'h4004
+                                      || iPaddr == 16'h4008
+                                      || iPaddr == 16'h400C)) ? 1'b1 : 1'b0;
+
+assign wWrAddr = iPaddr[3:2];   // byte address -> word address
+assign oCsn    = (wWrEn || wRdEn) ? 1'b0 : 1'b1;
+assign oWrn    = (wWrEn && !wRdEn) ? 1'b0 : 1'b1;</code></pre>
+            </div>
+            <p>
+              Lab 3-2 starts endian conversion at 0x0000 and specifies the word count at 0x0004. Data goes into InBuf and results come from OutBuf. Lab 4 adds interrupt enable, pending, and mask registers to notify software of completion.
+            </p>
+            <div class="rtl-card">
+              <span>Lab3_2_ApbIfBlk.v: commands and buffers</span>
+              <pre><code>assign wWrEn_InBuf   = (wWrEn && iPaddr[15:11] == 5'b01000) ? 1'b1 : 1'b0;
+assign wWrAddr_InBuf = iPaddr[10:2];
+
+assign wStDtCp = (wWrEn && iPaddr[15:0] == 16'h0000
+                && iPwdata[0] == 1'b1) ? 1'b1 : 1'b0;
+
+assign wRdEn_OutBuf   = (wRdEn && iPaddr[15:11] == 5'b01100) ? 1'b1 : 1'b0;
+assign wRdAddr_OutBuf = iPaddr[10:2];</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">SP-SRAM read/write timing</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab3-sram-local-timing.png" alt="SP-SRAM read/write timing" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">APB-to-SRAM conversion timing</div>
+              <img src="../../../assets/soongsil-pdf-apb-lab3-sram-conversion-timing.png" alt="APB-to-SRAM conversion timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="waveforms" data-search-title="1.5 Waveform checks">
+            <h3>1.5 Waveform checks</h3>
+            <p>
+              I checked PSEL and PENABLE order, decoding, write timing, the PRDATA mux, and translation from APB addresses to SRAM indices.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab2 - APB register write/read timing</div>
+              <img src="../../../assets/soongsil-lab2-apb-waveform.png" alt="Lab 2 APB access in SimVision" />
+              <figcaption>Setup and access phases with decoded input writes and output reads.</figcaption>
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab3-1 - APB access to SP-SRAM</div>
+              <img src="../../../assets/soongsil-lab3-apb-sram-waveform.png" alt="Lab 3-1 APB-to-SRAM waveform" />
+              <figcaption>APB transfers converted to SRAM select, direction, address, and data.</figcaption>
+            </figure>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a class="current" href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next bus articles">
+            <a class="pager-link pager-prev" href="../../index.html#hardware-notes">SoC and FPGA notes</a>
+            <a class="pager-link pager-next" href="05-ahb-bus.html">Next: AHB</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>SoC and FPGA study notes</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

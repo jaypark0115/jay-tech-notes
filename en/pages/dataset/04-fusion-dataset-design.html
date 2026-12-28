@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="After filming Nuri, I designed a driving dataset combining events, RGB, range, position, and orientation." />
+    <title>Designing a multisensor driving dataset — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/dataset/fusion.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/dataset/04-fusion-dataset-design.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/dataset/04-fusion-dataset-design.html" />
+  </head>
+  <body class="troubleshooting-page fusion-dataset-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/dataset/04-fusion-dataset-design.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Event camera datasets</span>
+            <div class="kicker-actions"><span class="draft-label">Dataset · 04</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#event-camera-dataset">Back to event camera datasets</a>
+          <nav class="chapter-switcher" aria-label="Dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a class="current" href="04-fusion-dataset-design.html" aria-current="page">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <h1>Designing a multisensor driving dataset</h1>
+          <p class="lead">
+            After filming Nuri, I designed a driving dataset combining events, RGB, range, position, and orientation. I started with our existing NRV DELTA-SIGMA and LiDAR, selected the frame hardware, and purchased an IG-2 for GNSS and inertial sensing. The design now accommodates up to eight cameras. Here I cover the layout, CAD, procurement, machining, and plans for synchronization, recording, and release.
+          </p>
+
+          <section class="doc-section searchable-section" id="requirements" data-search-title="1. Dataset plan">
+            <h3>1. Dataset plan</h3>
+            <p>
+              Driving scenes combine changes in illumination with motion of the vehicle and surrounding objects. Building on the long recordings and Nuri shoot, I plan to pair events and RGB with LiDAR ranges, GNSS positions, and inertial measurements. I split the project into seven stages.
+            </p>
+            <ol class="fusion-roadmap" aria-label="Seven stages of dataset production">
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">01</span>
+                <div><h4>Frame design and procurement</h4><p>Lay out the existing cameras and LiDAR, compare GNSS/IMU options and frame components, model the assembly, and prepare orders and machining drawings.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">02</span>
+                <div><h4>Inspection and assembly</h4><p>Check parts and communications, dry-fit the sensors, then run all devices together to test power, bandwidth, sustained writes, and capacity.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">03</span>
+                <div><h4>Calibration and synchronization</h4><p>Calibrate camera intrinsics and sensor extrinsics. Align timestamps with PPS and external triggers. Verify the connections in a trial recording before ordering the vehicle mounts and rack.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">04</span>
+                <div><h4>Driving recordings</h4><p>Plan urban, suburban, nighttime, backlit, and tunnel routes. Record the specified repetitions and durations, log conditions, and back up the originals.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">05</span>
+                <div><h4>Postprocessing</h4><p>Check timestamps and gaps, align and calibrate the streams, anonymize faces and plates, and package each sequence with calibration and capture settings.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">06</span>
+                <div><h4>Dataset website and tools</h4><p>Document the telescope and driving datasets on a dedicated NRV site. Link downloads and supply decoders, synchronized playback, converters, setup instructions, and samples.</p></div>
+              </li>
+              <li>
+                <span class="fusion-step-number" aria-hidden="true">07</span>
+                <div><h4>Release, evaluation, and paper</h4><p>Publish the driving sequences, run baselines, and write up the equipment, conditions, dataset characteristics, and evaluation for submission.</p></div>
+              </li>
+            </ol>
+            <p>
+              The target is 74 sequences totaling 90 minutes. The website will pair downloads with sensor specifications, calibration, and usage instructions. The schedule runs through January 2027, including tools, evaluation, and writing.
+            </p>
+            <p>
+              I started with a rigid frame and additional instruments. The design supports stereo pairs looking forward, backward, left, and right, with LiDAR and IG-2 measurements on a shared time reference.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="frame" data-search-title="2. Sensor layout and frame">
+            <h3>2. Sensor layout and frame</h3>
+            <figure class="doc-figure fusion-overview-figure">
+              <a href="../../../assets/dataset/fusion/eight-camera-rig.png" target="_blank" rel="noopener noreferrer">
+                <img src="../../../assets/dataset/fusion/eight-camera-rig.png" alt="Eight cameras, central LiDAR, IG-2, and dual antennas" width="2200" height="1700" loading="lazy" />
+              </a>
+              <figcaption>Latest assembly: two cameras per direction, LiDAR above the center, and the IG-2 with dual antennas at the front.</figcaption>
+            </figure>
+            <p>
+              I modeled the mounts and connections and selected the extrusions, plates, brackets, and fasteners. The 1,400 × 1,200 mm perimeter uses 3060 aluminum profiles laid flat, 60 mm wide and 30 mm high. The front and rear members are 1,200 mm long. Two 1,280 mm side members fit between them. Slots allow camera adjustment.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/dataset/fusion/frame-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/fusion/frame-eight-camera.png" alt="1,400 × 1,200 mm frame with 3060 perimeter and 3030 supports" loading="lazy" width="2200" height="1700" /></a>
+              <figcaption>Eight camera positions on a 3060 perimeter, with 3030 crossmembers and LiDAR supports.</figcaption>
+            </figure>
+            <dl class="fusion-dimensions" aria-label="Frame dimensions">
+              <div><dt>Frame length × width</dt><dd>1,400 × 1,200 mm</dd></div>
+              <div><dt>Stereo baseline per side</dt><dd>500 mm</dd></div>
+              <div><dt>LiDAR posts</dt><dd>300 mm tall</dd></div>
+            </dl>
+            <p>
+              Each pair has a 500 mm baseline. I checked fields of view and cable clearance in CAD. Eight two-piece mounts use a base and upper clamp fastened into the slots.
+            </p>
+            <p>
+              Four 300 mm posts on two 1,080 mm crossmembers support the central LiDAR plate. All six members use 3030 profiles. Right-angle brackets reinforce the post bases. Eight HPTLD6 plates brace the corners and 16 HPTLS6 plates reinforce internal joints above and below.
+            </p>
+            <div class="fusion-view-grid">
+              <figure class="doc-figure"><a href="../../../assets/dataset/fusion/rig-front-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/fusion/rig-front-eight-camera.png" alt="Front view of cameras, antennas, LiDAR, and rack" loading="lazy" width="2200" height="1000" /></a><figcaption>Front: camera and antenna heights, central LiDAR support, and roof rack interface.</figcaption></figure>
+              <figure class="doc-figure"><a href="../../../assets/dataset/fusion/rig-top-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/fusion/rig-top-eight-camera.png" alt="Top view of sensor placement" loading="lazy" width="2000" height="1700" /></a><figcaption>Plan: four stereo pairs, central LiDAR, front IG-2, and two antennas.</figcaption></figure>
+            </div>
+            <p>
+              Two antennas flank the IG-2 at the front, 800 mm apart. A separate G-mouse receiver on a crossmember provides LiDAR timing. Including fasteners and brackets in CAD let me check the assembly sequence, cable routes, and interference whenever a sensor moved.
+            </p>
+            <p>
+              Overlaying LiDAR and camera data requires the relative rotation and translation to stay fixed. A mount shift invalidates those extrinsics. The model sets nominal positions. I plan to calibrate the sensors in their actual assembled configuration.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="fabrication" data-search-title="3. Procurement and CNC machining">
+            <h3>3. Procurement and CNC machining</h3>
+            <p>
+              I separated the standard profiles, plates, brackets, and fasteners from custom mounts. I kept the existing DVS, CIS, and LiDAR, purchased the IG-2 and support hardware, and had the circular LiDAR plate CNC machined.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/dataset/fusion/rig-components-eight-camera.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/fusion/rig-components-eight-camera.png" alt="Assembly and parts including rack and fasteners" loading="lazy" width="2700" height="1700" /></a>
+              <figcaption>The eight-camera and IG-2 assembly with standard parts, printed mounts, rack interfaces, and the machined plate laid out separately.</figcaption>
+            </figure>
+            <p>
+              The plate is 140 mm in diameter and 12 mm thick, or 15.5 mm including locating bosses. Four 9 mm through holes have 18 mm counterbores 9 mm deep. The round and oblong bosses are integral and spaced 88.90 mm center to center. Alongside the STEP model I provided a dimensioned drawing and machining instructions covering fasteners, finish, deburring, tolerances, and datum surfaces.
+            </p>
+            <figure class="doc-figure">
+              <a href="../../../assets/dataset/fusion/lidar-mount-drawing-r10.png" target="_blank" rel="noopener noreferrer"><img src="../../../assets/dataset/fusion/lidar-mount-drawing-r10.png" alt="M01-R10 C machining drawing with plate dimensions and tolerances" loading="lazy" width="1700" height="1202" /></a>
+              <figcaption>One of the production drawings: the LiDAR plate. The STEP file defines the geometry and the drawing specifies manufacturing requirements.</figcaption>
+            </figure>
+            <p>
+              The sensor seat is datum A, with 0.05 mm flatness. The underside must be parallel to A within 0.05 mm. Flatness constrains a single surface, while parallelism controls orientation relative to the datum. These callouts establish the assembly reference for the machinist.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="sensors" data-search-title="4. Cameras, ranging, and navigation">
+            <h3>4. Cameras, ranging, and navigation</h3>
+            <h4>NRV DELTA-SIGMA and up to eight cameras</h4>
+            <p>
+              A beam splitter inside each DELTA-SIGMA directs the same scene to a DVS and a CIS. One captures brightness changes, the other conventional frames. Two units form a stereo pair. I planned two positions per side for simultaneous coverage in four directions.
+            </p>
+            <p>
+              Within a unit, DVS and CIS provide complementary representations. Between units, the baseline provides depth. Calibration therefore covers DVS–CIS correspondence, each stereo pair, and the entire rig relative to LiDAR. This extends my earlier undistortion and rectification work.
+            </p>
+            <h4>Recording range and motion</h4>
+            <p>
+              Our existing Velodyne VLP-32C supplies 32-channel point clouds for comparing road and structure distances with images. I selected the IG-2-IMX-6-DK to record the rig’s position and attitude through GNSS/IMU fusion.
+            </p>
+            <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="Sensor specifications, scroll horizontally on small screens">
+              <table class="diagnostic-table">
+                <caption>Equipment specifications and planned acquisition</caption>
+                <thead><tr><th scope="col">Component</th><th scope="col">Specification or setting</th><th scope="col">Dataset role</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">NRV DELTA-SIGMA · DVS</th><td>960 × 720 at 2,200 fps per sensor</td><td>Existing equipment for fast motion and brightness changes</td></tr>
+                  <tr><th scope="row">NRV DELTA-SIGMA · CIS</th><td>1920 × 1440 at 100 fps per sensor</td><td>Existing equipment for RGB views of the same scene</td></tr>
+                  <tr><th scope="row">Camera expansion</th><td>Up to eight, two per side<br />500 mm baseline</td><td>Stereo in four directions</td></tr>
+                  <tr><th scope="row">VLP-32C LiDAR</th><td>32 channels at 20 Hz<br />200 m maximum range, typical accuracy ±3 cm</td><td>Existing sensor for 3D road and structure measurements</td></tr>
+                  <tr><th scope="row"><a href="https://inertialsense.com/product/ig-2-imx-6-dk/" target="_blank" rel="noopener noreferrer">IG-2-IMX-6-DK</a></th><td>Dual GNSS, centimeter-level RTK, PPS<br />INS up to 500 Hz</td><td>Purchased for pose estimates and camera timing</td></tr>
+                  <tr><th scope="row">IG-2 with IMX-6 IMU</th><td>IMU output: 2, 4, or 8 kHz<br />Dynamic roll and pitch: 0.03° RMS</td><td>Save acceleration and angular velocity alongside fused attitude</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              I’ll select actual rates after testing aggregate bandwidth and storage. A scan, frame, and IMU reading with the same index rarely describe the same instant. Each sample needs a timestamp so we can match fast events with slower range and navigation data.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="selection" data-search-title="5. Choosing GNSS and IMU hardware">
+            <h3>5. Choosing GNSS and IMU hardware</h3>
+            <p>
+              I first tested the existing receiver with the LiDAR. Its roughly 1.5 m accuracy and lack of RTK in our setup limited trajectory detail, but it could still supply time. I retained the G-mouse as the LiDAR clock and chose a separate receiver for pose.
+            </p>
+            <p>
+              Both simpleRTK3B Fusion and IG-2 with IMX-6 offered RTK, sensor fusion, and PPS. I compared inertial and fused rates, attitude accuracy, antennas, heading initialization, and acquisition cost.
+            </p>
+            <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="GNSS and IMU comparison, scroll horizontally on small screens">
+              <table class="diagnostic-table">
+                <caption>GNSS and IMU comparison</caption>
+                <thead><tr><th scope="col">Criterion</th><th scope="col">simpleRTK3B Fusion candidate</th><th scope="col">IG-2 with IMX-6, purchased</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Budget estimate</th><td>€485, about KRW 820,000</td><td>$1,150, about KRW 1.73 million</td></tr>
+                  <tr><th scope="row">RTK positioning</th><td>Centimeter-level</td><td>Centimeter-level</td></tr>
+                  <tr><th scope="row">Roll / pitch</th><td>0.2° / 0.2°</td><td>0.03° / 0.03° dynamic RMS</td></tr>
+                  <tr><th scope="row">Peak IMU / fused output</th><td>100 Hz / 50 Hz</td><td>8 kHz / 500 Hz</td></tr>
+                  <tr><th scope="row">Antennas and initial heading</th><td>Single, alignment in motion</td><td>Dual, heading at rest</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              I purchased the IG-2-IMX-6-DK for its stationary heading, higher IMU and INS rates, and attitude specifications. The plan is to associate views from up to eight cameras with pose and raw inertial readings.
+            </p>
+            <p>
+              GNSS provides satellite-based position. An IMU measures acceleration and angular velocity continuously. I’ll retain both the fused estimate and raw measurements so future processing can revisit the fusion step.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="synchronization" data-search-title="6. PPS synchronization">
+            <h3>6. PPS synchronization</h3>
+            <p>
+              Rigid mounting does not ensure time alignment. The G-mouse supplies UTC and PPS to LiDAR. The IG-2 PPS feeds a function generator for camera triggers. The distribution wiring must serve up to eight cameras.
+            </p>
+            <figure class="fusion-sync" aria-labelledby="fusion-sync-caption">
+              <div class="fusion-sync-lane">
+                <h4>LiDAR clock</h4>
+                <div class="fusion-sync-path">
+                  <div class="fusion-sync-node"><strong>G-mouse GNSS</strong><span>UTC and PPS</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node"><strong>VLP-32C LiDAR</strong><span>Timestamp the ranges</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node fusion-sync-output"><strong>Recording PC</strong><span>Point clouds and time</span></div>
+                </div>
+              </div>
+              <div class="fusion-sync-lane">
+                <h4>Camera timing</h4>
+                <div class="fusion-sync-path">
+                  <div class="fusion-sync-node"><strong>IG-2 PPS</strong><span>Mark second boundaries</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node"><strong>Function generator</strong><span>Generate periodic triggers</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node fusion-sync-branches"><div><strong>CIS</strong><span>100 Hz trigger</span></div><div><strong>DVS</strong><span>2,200 Hz trigger</span></div></div>
+                </div>
+                <p class="fusion-sync-note">Distribute the triggers across the rig and record each camera’s output and timestamps on the PC.</p>
+              </div>
+              <div class="fusion-sync-lane">
+                <h4>Navigation and motion</h4>
+                <div class="fusion-sync-path">
+                  <div class="fusion-sync-node"><strong>IG-2 GNSS·IMU</strong><span>Position and inertial sensing</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node"><strong>Fused output and raw IMU</strong><span>Pose, acceleration, angular velocity</span></div>
+                  <span class="fusion-sync-arrow" aria-hidden="true">→</span>
+                  <div class="fusion-sync-node fusion-sync-output"><strong>Recording PC</strong><span>Pose and motion log</span></div>
+                </div>
+              </div>
+              <figcaption id="fusion-sync-caption">Timing and recording paths. The LiDAR and cameras receive timing signals separately, while one PC collects their streams.</figcaption>
+            </figure>
+            <h4>Second boundaries vs. acquisition rates</h4>
+            <p>
+              PPS marks each second. UTC identifies which second it is. The generator will provide 100 CIS and 2,200 DVS triggers per second. Each sensor type shares its timing across stereo pairs. Timestamps then align the two rates.
+            </p>
+            <p>
+              Host arrival times include USB and scheduling delays. After assembly I’ll compare PPS, trigger settings, and device timestamps, then record a motion visible to all sensors to check alignment.
+            </p>
+            <h4>Aligning space and time</h4>
+            <p>
+              Extrinsics tell us where to project a measurement. Timestamps tell us which image to use. I’ll keep camera intrinsics, stereo transforms, LiDAR extrinsics, and antenna, IMU, and camera mounting positions with the recordings.
+            </p>
+            <p>
+              An antenna and a displaced camera follow different paths as the vehicle turns. The lever arm between them is essential for converting navigation estimates into camera motion. I’m documenting sensor axes and offsets in CAD and on the assembled rig.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="capture-plan" data-search-title="7. From assembly to release">
+            <h3>7. From assembly to release</h3>
+            <h4>Preparing for the road</h4>
+            <p>
+              With components selected, parts ordered, and machining complete, the next steps are inspection, communication tests, dry assembly, and power and storage checks. After calibration, synchronization, and a short trial, I’ll verify the rack and vehicle interfaces. I’ll retest sustained writes and capacity with up to eight cameras, LiDAR, and IG-2 operating together.
+            </p>
+            <p>
+              The routes emphasize stops, starts, and turns in cities, open suburban roads, night lighting, backlighting, and tunnel transitions. Short sequences support scene comparisons. Longer drives test continuous localization and recording stability.
+            </p>
+            <div class="diagnostic-table-wrap" tabindex="0" role="region" aria-label="Recording schedule, scroll horizontally on small screens">
+              <table class="diagnostic-table">
+                <caption>Planned release after inspection</caption>
+                <thead><tr><th scope="col">Scene</th><th scope="col">Conditions</th><th scope="col">Sequences</th><th scope="col">Duration</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Urban daylight</th><td>Intersections, stops, starts, turns</td><td>20 × 1 min</td><td>20 minutes</td></tr>
+                  <tr><th scope="row">Suburban daylight</th><td>Trees, buildings, open roads</td><td>15 × 1 min</td><td>15 min</td></tr>
+                  <tr><th scope="row">Night driving</th><td>Streetlights, headlights, low light</td><td>20 × 1 min</td><td>20 minutes</td></tr>
+                  <tr><th scope="row">Backlighting and tunnels</th><td>Light transitions at entrances and exits</td><td>15 × 1 min</td><td>15 min</td></tr>
+                  <tr><th scope="row">Continuous driving</th><td>Multiple scene types on one route</td><td>4 × 5 min</td><td>20 minutes</td></tr>
+                  <tr><th scope="row">Total</th><td>Short scenes and continuous drives</td><td>74 sequences</td><td>90 min</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h4>Packaging for reuse</h4>
+            <p>
+              I’ll back up the originals, check gaps and timestamps, register the sensors, and divide the data into sequences. Public images will have faces and plates blurred. Calibration files, axis conventions, and capture conditions will accompany each sequence.
+            </p>
+            <p>
+              I plan to publish a decoder, synchronized player, and conversion tools with instructions, sample code, and a small sample dataset. A dedicated site will link both telescope and driving recordings. The target for release, baseline evaluation, and writing is January 2027.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="summary" data-search-title="8. How the rig shaped the dataset">
+            <h3>8. How the rig shaped the dataset</h3>
+            <p>
+              The scenes I wanted to record guided the hardware selection. I compared navigation receivers for trajectory detail and found a timing role for the existing GNSS. The sensor layout became an assembly model, parts orders, and manufacturing drawings for the LiDAR mount.
+            </p>
+            <p>
+              Mount rigidity preserves calibration, triggers and timestamps connect streams, and the recording software and file formats determine whether others can reuse the data. I’ll add results from assembly, timing tests, and road capture as the work proceeds.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a href="01-long-duration-dvs-recording.html">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a class="current" href="04-fusion-dataset-design.html" aria-current="page">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <div class="bottom-author">by jy</div>
+          <footer class="page-footer"><span>Jay Tech Notes · Event camera datasets</span></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

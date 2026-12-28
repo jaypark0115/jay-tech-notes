@@ -1,0 +1,256 @@
+<!doctype html>
+<!-- Dataset recording article -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Before collecting a dataset, I needed a recorder that could sustain the raw stream." />
+    <title>Long-duration DVS recording — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/dataset/recording.css?v=2" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/dataset/01-long-duration-dvs-recording.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/dataset/01-long-duration-dvs-recording.html" />
+  </head>
+  <body class="troubleshooting-page dataset-recording-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/dataset/01-long-duration-dvs-recording.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>Building event camera datasets</span>
+            <div class="kicker-actions"><span class="draft-label">Dataset · 01</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#event-camera-dataset">Back to event camera datasets</a>
+
+          <nav class="chapter-switcher" aria-label="Dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a class="current" href="01-long-duration-dvs-recording.html" aria-current="page">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <h1>Long-duration DVS recording</h1>
+          <p class="lead">
+            Before collecting a dataset, I needed a recorder that could sustain the raw stream. I isolated limits in write speed, capacity, and software, revised the recorder, and requested faster storage. Reviewing each test with senior engineers helped me put together a setup for 20 minutes of continuous high-speed capture.
+          </p>
+
+          <section class="doc-section searchable-section" id="capture-plan" data-search-title="1. Test conditions">
+            <h3>1. Test conditions</h3>
+            <p>
+              Viewer receives, displays, and saves camera output. A dataset needs the locations and timestamps of brightness changes as well as the preview. I used <code>.dvs</code> files to measure recorded duration and data volume, logging frame rate, sensitivity, and storage device for each run.
+            </p>
+            <p>
+              A spinning fan produces continuous motion. I enabled display and recording together, starting at 1,000 fps and high sensitivity. After resolving storage issues I moved to a receiver capable of handling the higher load at 2,000 fps.
+            </p>
+            <figure class="doc-figure troubleshooting-figure">
+              <video controls muted playsinline preload="none" poster="../../../assets/dataset/cx3-fan-poster.png" aria-label="Fan events in the first recording">
+                <source src="../../../assets/dataset/cx3-fan-recording.mp4" type="video/mp4" />
+                <a href="../../../assets/dataset/cx3-fan-recording.mp4">Watch the fan recording</a>
+              </video>
+              <figcaption>A short event recording I made to check live display and raw recording under continuous motion.</figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="recording-gap" data-search-title="2. Separating symptoms from causes">
+            <h3>2. Separating symptoms from causes</h3>
+            <p>
+              The initial target was 15 minutes. After about 6 min 30 s the PC barely responded. I disconnected USB and shut down Viewer and the computer. The saved file contained only about 2 min 21 s. The recording timer was far ahead of the data on disk.
+            </p>
+            <p>
+              Dividing file size by recorded time gave about 93 MB/s, or an estimated 84 GB for 15 minutes. I checked capacity separately from throughput and targeted sustained writes above 100 MB/s at 1,000 fps. After retesting, I raised the load to 2,000 fps for 20 minutes.
+            </p>
+            <p>
+              Tracing received data through the save queue revealed no upper bound. If writes lagged, memory use could grow indefinitely. Besides changing drives, I needed to improve write efficiency, bound the backlog, and verify which device actually received the file.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="viewer-ui" data-search-title="3. Storage controls">
+            <h3>3. Storage controls</h3>
+            <p>
+              Viewer originally saved under Documents, making it difficult to switch drives or check available space. I added <code>CHANGE FOLDER</code> to select and remember a recording directory across sessions. <code>OPEN FILE</code> now looks for recordings in that same directory.
+            </p>
+            <p>
+              Before recording, Viewer tries writing a small temporary file, shows free space on the selected drive, and locks the path while recording.
+            </p>
+            <div class="recording-ui-comparison">
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/save-options-before.png" alt="Original controls with fixed location" loading="lazy" />
+                <figcaption>Before: a fixed destination and elapsed time only.</figcaption>
+              </figure>
+              <figure class="doc-figure">
+                <img src="../../../assets/dataset/recording-save-options.png" alt="Free space and CHANGE FOLDER controls" loading="lazy" />
+                <figcaption>After: a folder selector and free space indicator.</figcaption>
+              </figure>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="save-path" data-search-title="4. File writer design">
+            <h3>4. File writer design</h3>
+            <h4>Batching and sustained throughput</h4>
+            <p>
+              A long recording depends on keeping up with the source. Frequent small writes repeat call and buffer overhead. I increased batches from 1 MiB to 8 MiB, reducing the number of calls to about one eighth for the same data volume. Device speed and other processing still affect throughput.
+            </p>
+            <p>
+              I changed <code>fflush</code> from once per batch to once per 128 MiB. Larger batches amortize overhead but hold data longer. Normal shutdown must still flush everything left in memory.
+            </p>
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead><tr><th>Item</th><th>Before</th><th>After</th></tr></thead>
+                <tbody>
+                  <tr><td>Write batch</td><td>1MiB</td><td>Increased to 8 MiB</td></tr>
+                  <tr><td>Flush</td><td>After each batch</td><td>Every 128 MiB and on shutdown</td></tr>
+                  <tr><td>Save queue</td><td>Unbounded</td><td>1 GiB total, 512 MiB per stream in integrated stereo mode</td></tr>
+                  <tr><td>Write errors</td><td><code>errno</code> was the primary check</td><td><code>fwrite</code> return value also checked for short writes and insufficient space</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The receiver produces packets and the writer consumes them. Average write throughput must exceed the input rate to clear a backlog after a stall. The queue absorbs the accumulated difference during temporary slowdowns. More memory cannot fix a sustained deficit.
+            </p>
+            <p>
+              I capped the backlog. At the limit, the recorder stops accepting new data, drains queued packets, and closes the file. This bounds memory even if the disk falls behind.
+            </p>
+            <h4>Draining the queue on stop</h4>
+            <p>
+              Stopping the writer immediately would discard pending data. I split shutdown into two steps: stop enqueueing new packets, then let the writer thread finish pending writes before exiting.
+            </p>
+            <p>
+              The code tracks recording and draining separately. The requesting thread and the writer share these flags, so I replaced plain <code>bool</code> with <code>std::atomic&lt;bool&gt;</code> for safe cross-thread access. A separate lock protects queue mutations.
+            </p>
+            <pre class="code-block-light"><code class="language-cpp">// Flags read by the writer thread
+std::atomic&lt;bool&gt; mPacketSaveToFile;
+std::atomic&lt;bool&gt; mDrainBeforeStop;
+
+// Keep draining pending packets after a stop request
+while (save-&gt;mPacketSaveToFile.load() ||
+       save-&gt;mDrainBeforeStop.load()) {
+    // Dequeue and write packets
+    // Exit once a stop was requested and the queue is empty
+}</code></pre>
+            <p>
+              In this simplified loop, <code>||</code> keeps the writer running while either flag is true. After recording stops, it drains the queue before closing. An actual disk failure returns an error and stops processing.
+            </p>
+            <h4>Queue saturation and write failures</h4>
+            <p>
+              On saturation the SDK invokes a callback. A Qt signal and slot request a stop in Viewer. A flag prevents repeated requests, and <code>QTimer::singleShot</code> schedules a
+              <code>[this]</code> lambda to handle shutdown and notification at the point of failure.
+            </p>
+            <p>
+              I handled failed writes independently. Instead of relying mainly on <code>errno</code>, I first checked whether <code>fwrite</code> returned the requested item count.
+              <code>fwrite</code> returns the number of whole items of <code>size</code> bytes each. The comparison therefore uses the requested number of items, replacing <code>size</code> with <code>count</code>.
+            </p>
+            <pre class="code-block-light"><code class="language-cpp">// Core check; validation and detailed error handling omitted
+errno = 0;
+const size_t itemsWritten = fwrite(buff, size, count, file);
+if (itemsWritten != static_cast&lt;size_t&gt;(count)) {
+    // Check errno to distinguish a full disk from other write errors
+    return ERR_FILE_WRITE_FAIL;
+}</code></pre>
+            <p>
+              The implementation reports insufficient storage separately from other write errors.
+              <code>static_cast&lt;size_t&gt;</code> converts the validated positive count to the same type as the return value. Checking the count detects partial writes, while the error code identifies the cause.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="storage" data-search-title="5. Verifying storage">
+            <h3>5. Verifying storage</h3>
+            <p>
+              I repeated the recording to check sustained writes over the entire run. Multiplying the observed rate by the target duration gave the required capacity, which I compared against free space in the selected directory.
+            </p>
+            <p>
+              The original drive lacked both bandwidth and capacity. I used the measurements to request a faster, larger drive already available at the company. I checked its sustained performance and free space before increasing the frame rate and duration.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="camera-settings" data-search-title="6. Higher-load testing">
+            <h3>6. Higher-load testing</h3>
+            <p>
+              At higher settings the camera sometimes accepted the configuration but delivered almost no data. I compared its output configuration with the actual receive rate before changing the recorder again.
+            </p>
+            <p>
+              The configuration also set signaling rate and transfer size. I kept those compatible with the hardware and changed the capture rate, confirming that data actually arrived and reached disk.
+            </p>
+            <p>
+              Data volume varies with sensitivity and scene content. The sensor, USB connection, and storage all need to sustain that traffic. I measured throughput independently of the frame-rate setting and used 2,000 fps at default sensitivity for the final run.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="verification" data-search-title="7. A 20-minute recording">
+            <h3>7. A 20-minute recording</h3>
+            <p>
+              With live preview and raw saving enabled, I recorded the fan for 20 minutes. The file measured approximately 380.98 GB. I calculated average throughput from its size and duration.
+            </p>
+            <figure class="doc-figure troubleshooting-figure">
+              <video controls muted playsinline preload="none" poster="../../../assets/dataset/fx10-fan-poster.png" aria-label="Fan events after recorder improvements">
+                <source src="../../../assets/dataset/fx10-fan-recording.mp4" type="video/mp4" />
+                <a href="../../../assets/dataset/fx10-fan-recording.mp4">Watch the high-speed recording</a>
+              </video>
+              <figcaption>This is a short clip from the revised setup. The figures below come from a separate 20-minute raw capture under the same conditions.</figcaption>
+            </figure>
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead><tr><th>Property</th><th>Result</th></tr></thead>
+                <tbody>
+                  <tr><td>Camera settings</td><td>2,000 fps, default sensitivity</td></tr>
+                  <tr><td>Duration</td><td>20 minutes</td></tr>
+                  <tr><td>File size</td><td>380.98 GB, about 354.81 GiB</td></tr>
+                  <tr><td>Average write rate</td><td>317.48 MB/s, about 2.54 Gbit/s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The initial 1,000 fps trial produced about 93 MB/s. At 2,000 fps the system sustained 317.48 MB/s on average for 20 minutes. In addition to nearly 318 MB/s of continuous writes, the drive needs headroom to recover from stalls. I used these measurements to plan storage for later datasets.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="collaboration" data-search-title="8. Builds and collaboration">
+            <h3>8. Builds and collaboration</h3>
+            <p>
+              I rebuilt the shared acquisition libraries and Viewer in dependency order so colleagues could test the changes. I checked builds and linking on both supported operating systems, then repeated the recording with a real camera on the capture PC.
+            </p>
+            <p>
+              My pull request included the failure, before-and-after screenshots, and recording results. Senior engineers recommended splitting the work into smaller changes to make each modification easier to verify.
+            </p>
+            <p>
+              I used measured requirements to justify the hardware request and shared unresolved issues and next tests alongside the reviewed software changes.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="lessons" data-search-title="9. Design lessons">
+            <h3>9. Design lessons</h3>
+            <p>
+              Sustained throughput, transient stalls, and total capacity call for different remedies. Batching reduces recurring work. Bounded queues absorb short delays. Free space determines recording duration. This distinction guided both optimization and hardware selection.
+            </p>
+            <p>
+              I measured the workload, requested the hardware, and verified it with another recording. In C++, atomic flags communicate state, locks protect the queue, and callbacks propagate errors. Testing stalls and failed writes alongside normal shutdown taught me to design resource limits and thread coordination together.
+            </p>
+            <h4>Checklist for the next capture</h4>
+            <p>When changing the setup, I now check the following first.</p>
+            <ul class="takeaway-list">
+              <li>Remeasure data rates after changing the scene, sensitivity, or fps. Check sustained write headroom.</li>
+              <li>Estimate capacity from rate and target duration, then check the actual destination.</li>
+              <li>Test normal capture, delays, failed writes, and shutdown after software changes. Share the results with the team.</li>
+            </ul>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More dataset articles">
+            <span class="chapter-switcher-label">Dataset articles</span>
+            <div>
+              <a class="current" href="01-long-duration-dvs-recording.html" aria-current="page">1. Long-duration DVS recording</a>
+              <a href="02-telescope-remote-capture.html">2. Telescope and remote capture</a>
+              <a href="03-launch-dvs-cis-capture.html">3. Filming Nuri with DVS and CIS</a>
+              <a href="04-fusion-dataset-design.html">4. Designing a multisensor driving dataset</a>
+            </div>
+          </nav>
+          <div class="bottom-author">by jy</div>
+          <footer class="page-footer"><span>Jay Tech Notes · Event camera datasets</span></footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

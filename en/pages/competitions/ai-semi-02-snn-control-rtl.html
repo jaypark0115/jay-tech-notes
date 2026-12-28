@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Start with the 99 → 32 → 4 network and its time-step FSM, then follow the four-channel output RTL and waveforms."
+    />
+    <title>AI semiconductor competition 2: SNN controller</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/ai-semi-02-snn-control-rtl.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/ai-semi-02-snn-control-rtl.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/ai-semi-02-snn-control-rtl.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>2025 National Student AI Semiconductor Circuit Design Competition · Team Banjjak Banjjak</span>
+            <div class="kicker-actions"><span class="draft-label">2 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a class="current" href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <h1>2. The SNN controller in RTL</h1>
+          <p class="lead">
+              Start with the 99 → 32 → 4 network and its time-step FSM, then follow the four-channel output RTL and waveforms. The key is when a neuron reads and updates its potential relative to firing and reset.
+            </p>
+
+          <section class="case-summary" aria-labelledby="ai2-summary-title">
+            <div>
+              <h2 id="ai2-summary-title">Network and RTL</h2>
+              <p>
+              The experimental network uses weight files and runs 99 position inputs through 32 hidden neurons to four directional outputs for 100 steps. The public modules <code>error_encoder.v</code>, <code>lif_neuron.v</code>,
+              <code>controller_top.v</code> show how signed errors become four directional LIF spike streams.
+            </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Neuron</dt><dd>LIF: integrate, leak, threshold, reset</dd></div>
+              <div><dt>Timing</dt><dd>100 time steps</dd></div>
+              <div><dt>Outputs</dt><dd>Directional counts and X/Y decoding</dd></div>
+              <div><dt>Code</dt><dd>error_encoder · lif_neuron · controller_top</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="lif" data-search-title="LIF datapath">
+            <h2>LIF datapath</h2>
+            <p>
+              The Baby Neuron sums weighted spikes, integrates them, applies leak, tests the threshold, and resets after firing. A right shift implements decay without a divider.
+            </p>
+            <p>
+              Membrane potential <code>U</code> retains the effect of earlier stimuli. Excitatory weights increase <code>U</code> while inhibitory weights decrease it. Leak removes residual state even without new input. Crossing the threshold produces a one-bit spike. A neuron can reset to zero or subtract the threshold. The presented design uses a zero reset and shift-based leak.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="LIF datapath">
+              <div class="case-flow-step">
+                <span>Input</span>
+                <strong>pre-synaptic spike</strong>
+                <small>Active inputs this step</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Weighted sum</span>
+                <strong>Σ(weight × spike)</strong>
+                <small>Add excitation, subtract inhibition</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Leak</span>
+                <strong>U − (U &gt;&gt; k)</strong>
+                <small>Decay over time</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Decision</span>
+                <strong>U ≥ threshold</strong>
+                <small>Fire at threshold</small>
+              </div>
+              <div class="case-flow-step">
+                <span>State</span>
+                <strong>Reset or next U</strong>
+                <small>Register for the next clock</small>
+              </div>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">LIF datapath from the presentation</div>
+              <img
+                src="../../../assets/ai-semi-lif-neuron-datapath.png"
+                alt="LIF integration, potential register, and spike output"
+              />
+              <figcaption>
+              The presentation uses zero reset and shift-based leak. Compare it with the public output module’s subtractive reset below.
+            </figcaption>
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Property</th><th>Experimental Baby Neuron</th><th>Public <code>lif_neuron.v</code></th></tr></thead>
+                <tbody>
+                  <tr><td>Leak</td><td>Right shift of potential</td><td>Default <code>LEAK=10</code> subtracted each clock</td></tr>
+                  <tr><td>Threshold</td><td>Test 1: 40, test 2: 300</td><td>Default <code>U_THR=2000</code></td></tr>
+                  <tr><td>Input</td><td>Presynaptic spikes and weights</td><td>Directional magnitude <code>X_in</code> and velocity term <code>v_abs</code></td></tr>
+                  <tr><td>After firing</td><td>Reset to zero</td><td>Subtract the threshold</td></tr>
+                  <tr><td>Purpose</td><td>99 → 32 → 4 experiment</td><td>Four-channel output example</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <figure class="doc-figure">
+              <div class="figure-label">Simulated neuron state and weights</div>
+              <img
+                src="../../../assets/ai-semi-simvision-membrane-waveform.png"
+                alt="SimVision traces of weights, potentials, and clocks"
+              />
+              <figcaption>
+                I followed weights and membrane potential across clock edges to check how the state accumulates until the neuron fires.
+              </figcaption>
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="fsm" data-search-title="Time-step FSM">
+            <h2>Time-step FSM</h2>
+            <p>
+              The FSM initializes state, processes inputs, accumulates potential, calculates results, and holds the display. It schedules 100 steps in order.
+            </p>
+            <p>
+              A software loop can repeat 100 times, but RTL must specify when spikes are valid, when potential updates, and when counts can be read. The encoder counter and LIF registers must share a time base or some inputs may be counted incorrectly. The FSM makes results valid at <code>done</code>.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="SNN execution FSM">
+              <div class="case-flow-step">
+                <span>IDLE / INIT</span>
+                <strong>Clear state and counters</strong>
+                <small>Prepare new coordinates</small>
+              </div>
+              <div class="case-flow-step">
+                <span>RUN_INPUT</span>
+                <strong>Generate spikes</strong>
+                <small>One-shot or rate encoding</small>
+              </div>
+              <div class="case-flow-step">
+                <span>RUN_ACCUM</span>
+                <strong>Update neurons</strong>
+                <small>Weighted sum, leak, firing</small>
+              </div>
+              <div class="case-flow-step">
+                <span>CALC_DONE</span>
+                <strong>Count directional spikes</strong>
+                <small>Calculate X/Y commands</small>
+              </div>
+              <div class="case-flow-step">
+                <span>DISPLAY</span>
+                <strong>Hold results</strong>
+                <small>Inspect outputs until the next input</small>
+              </div>
+            </div>
+            <figure class="doc-figure">
+              <div class="figure-label">Time-step FSM from the presentation</div>
+              <img
+                src="../../../assets/ai-semi-fsm-flow.png"
+                alt="IDLE, INIT, RUN INPUT, RUN ACCUM, CALC DONE, and DISPLAY"
+              />
+              <figcaption>
+                Generation and accumulation are separate phases. Results are latched once
+                <code>TIME_STEPS</code> finishes. State names follow the presentation.
+              </figcaption>
+            </figure>
+            <p>
+              Check how many clocks input generation and state updates take per step. The 100 steps define the observation window for firing rate and membrane response.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="network" data-search-title="99 → 32 → 4 hierarchy">
+            <h2>99 → 32 → 4 hierarchy</h2>
+            <p>
+              The 99 inputs represent position. The hidden layer integrates excitatory and inhibitory contributions over time. Subtracting opposite output counts gives net X and Y commands.
+            </p>
+            <p>
+              Each position selects a weight row. Hidden neurons combine the inputs and output neurons pool responses by direction. The experiment archive separates connectivity into <code>hidden_*.hex</code> and <code>output_*.hex</code> so we can change weights without redesigning the neuron datapath.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Layer</th><th>Size</th><th>Receives</th><th>Produces</th></tr></thead>
+                <tbody>
+                  <tr><td>Input</td><td>99</td><td>11 × 9 one-hot position and rate</td><td>Position spikes</td></tr>
+                  <tr><td>Hidden</td><td>32</td><td>Excitatory and inhibitory sum</td><td>State and spikes</td></tr>
+                  <tr><td>Outputs</td><td>4</td><td>Hidden spikes</td><td>+X · −X · +Y · −Y</td></tr>
+                  <tr><td>decoder</td><td>Two axes</td><td>Spikes per direction</td><td>X/Y commands and completion flag</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="rtl" data-search-title="Directional output RTL">
+            <h2>Directional output RTL</h2>
+            <p>
+              <code>error_encoder</code> splits signed X and Y errors into four nonnegative magnitudes.
+              <code>controller_top</code> instantiates <code>lif_neuron</code> four times and routes each spike to a directional output. These three modules trace the path from error to event.
+            </p>
+            <p>
+              <code>error_encoder</code> uses the zero target to generate
+              <code>ex=-x</code>, <code>ey=-y</code>. Positive errors drive pull, negative errors drive push. The opposite channel stays zero, so each axis normally stimulates one direction. <code>controller_top</code> connects the two X channels to <code>v_abs_x</code> and the two Y channels to <code>v_abs_y</code>. Each LIF’s one-bit <code>spike</code> directly drives the corresponding pull or push output.
+            </p>
+            <div class="case-flow" style="--flow-count: 4" aria-label="Reference RTL output path">
+              <div class="case-flow-step">
+                <span>Input</span>
+                <strong>signed X · Y</strong>
+                <small>Error relative to center</small>
+              </div>
+              <div class="case-flow-step">
+                <span>error_encoder</span>
+                <strong>Four magnitudes</strong>
+                <small>Separate sign and magnitude</small>
+              </div>
+              <div class="case-flow-step">
+                <span>lif_neuron × 4</span>
+                <strong>Potential and spikes</strong>
+                <small>Clocked state updates</small>
+              </div>
+              <div class="case-flow-step">
+                <span>controller_top</span>
+                <strong>X/Y pull · push</strong>
+                <small>One bit per direction</small>
+              </div>
+            </div>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Module</th><th>Input</th><th>Operation</th><th>Outputs</th></tr></thead>
+                <tbody>
+              <tr><td><code>error_encoder</code></td><td>signed <code>x</code>,
+              <code>y</code></td><td>Split error by sign and magnitude</td><td>X/Y pull·push magnitude</td></tr>
+              <tr><td><code>lif_neuron</code></td><td><code>X_in</code>,
+              <code>v_abs</code></td><td>Leak, gain, velocity, threshold, reset</td><td>1-bit
+              spike</td></tr>
+                  <tr><td><code>controller_top</code></td><td>Position and velocity per axis</td><td>One encoder and four LIF units</td><td>Four motor events</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Public <code>lif_neuron</code> uses nonblocking assignments in its sequential block. The current <code>spike</code> decision reads the old membrane potential <code>U</code> while the same edge computes the next
+              <code>U</code>. That clock boundary explains the delay between a changed input and a spike.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Read on this edge</th><th>Condition</th><th>Register for next cycle</th></tr></thead>
+                <tbody>
+                  <tr><td>Previous potential <code>U</code></td><td><code>U &gt; U_THR</code></td><td><code>spike=1</code>, subtract threshold from potential</td></tr>
+                  <tr><td>Previous potential <code>U</code></td><td><code>U &lt; LEAK</code></td><td><code>U=0</code></td></tr>
+                  <tr><td><code>U</code>, <code>X_in</code>, <code>v_abs</code></td><td>Otherwise</td><td><code>U-LEAK+W_GAIN×X_in-K_V×v_abs</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The public <code>lif_neuron</code> subtracts the threshold on firing. Residual potential can trigger consecutive spikes under strong stimulation. The presentation’s Baby Neuron instead clears its state, so the next response starts from zero.
+            </p>
+            <div class="code-links" aria-label="BallControl Verilog files">
+              <a href="../../../code/competitions/ai-semi/error_encoder.v">error_encoder.v</a>
+              <a href="../../../code/competitions/ai-semi/lif_neuron.v">lif_neuron.v</a>
+              <a href="../../code/competitions/ai-semi/controller_top.v">controller_top.v</a>
+            </div>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="design-takeaway" data-search-title="Reading the RTL">
+            <h2>Reading the RTL</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>State and interfaces</span>
+                <h3>Spike output vs. motor drive</h3>
+                <p>
+              Spikes encode direction and magnitude. Driving a motor requires a rule mapping counts to duration or PWM.
+            </p>
+              </article>
+              <article class="case-card">
+                <span>Verification</span>
+                <h3>Update order within a step</h3>
+                <p>
+              Trace the waveform in FSM order: input generation, membrane update, output count. The first deviation helps isolate a fault.
+            </p>
+              </article>
+              <article class="case-card">
+                <span>Input signals</span>
+                <h3>Position and velocity</h3>
+                <p>
+              The sign of each digital error selects a direction. The corresponding LIF channels receive the velocity term for that axis.
+            </p>
+              </article>
+              <article class="case-card">
+                <span>Firing conditions</span>
+                <h3>leak·threshold·gain</h3>
+                <p>
+              Leak, threshold, and gain determine the rate of accumulation and firing. I recorded them alongside each test because identical inputs can yield different counts.
+            </p>
+              </article>
+            </div>
+            <p>
+              Following the error split, state update, and one-bit event as one path made it clear why arithmetic order and register timing must be read together. Next we vary the inputs and neuron settings.
+            </p>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a class="current" href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next SNN competition articles">
+            <a class="pager-link pager-prev" href="ai-semi-01-problem-and-design.html">Previous: Problem and encoding</a>
+            <a class="pager-link pager-next" href="ai-semi-03-verification-results.html">Next: Experiments and results</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

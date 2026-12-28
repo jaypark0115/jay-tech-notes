@@ -1,0 +1,45 @@
+.site-language {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 1.2rem auto;
+  padding: 3px;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid #bfded3;
+  border-radius: 8px;
+  font: 600 .875rem/1.25 "Segoe UI", "Malgun Gothic", sans-serif;
+}
+.site-language :is(a, span) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  min-width: 5rem;
+  padding: 0 12px;
+  color: #336258;
+  border-radius: 5px;
+  text-decoration: none;
+}
+.site-language [aria-current] { color: white; background: #0f766e; }
+.site-language a:hover { background: #e4f7ee; color: #115e59; }
+.site-language a:focus-visible { outline: 2px solid #114f49; outline-offset: 2px; }
+@media (min-width: 660px) {
+  .home-page #top:has(.collection-overview) { position: relative; }
+  .home-page .content:has(.collection-overview) > .site-language {
+    position: absolute;
+    top: 56px;
+    right: min(5vw, 4.5rem);
+    z-index: 2;
+  }
+  .home-page .content:has(.collection-overview) > h1 { padding-right: 185px; }
+}
+@media (max-width: 700px) {
+  .home-page .content:has(.collection-overview) > .site-language { top: 32px; right: 24px; }
+}
+html[lang="en"] :is(h1,h2,h3,h4,p,li,dd,dt,td,th,figcaption,.project-card,.chapter-switcher a,.page-toc a) {
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+html[lang="en"] .home-page-toc { max-height: calc(100vh - 56px); overflow-y: auto; }
+html[lang="en"] :is(.content,.doc-section,.chapter-switcher,.project-card,.page-toc) { min-width: 0; }
+html[lang="en"] .content :is(code,pre) { text-transform: none; }

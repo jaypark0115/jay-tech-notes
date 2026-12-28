@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="During my winter internship in Soongsil University’s Department of Next-Generation Semiconductors, I implemented APB, AHB, AXI, and an AXI-to-APB bridge." />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>SoC and FPGA buses — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/soc/04-soongsil-axi-bridge.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/soc/04-soongsil-axi-bridge.html" />
+  </head>
+  <body class="home-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/soc/04-soongsil-axi-bridge.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>SoC and FPGA study notes</span>
+            <div class="kicker-actions"><span class="draft-label">Soongsil undergraduate research internship</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#hardware-notes">Back to Jay Tech Notes</a>
+          <h1>SoC and FPGA bus notes</h1>
+          <p class="lead">
+            During my winter internship in Soongsil University’s Department of Next-Generation Semiconductors, I implemented APB, AHB, AXI, and an AXI-to-APB bridge. These notes connect bus signals and timing to Verilog, SimVision waveforms, and test logs.
+          </p>
+          <div class="scope-note">
+            <strong>Reading order</strong>
+            <span>
+              Start with APB registers, then AHB phases and stalls, AXI channel handshakes, and finally protocol conversion.
+            </span>
+          </div>
+
+          <section class="doc-section searchable-section" id="rtl-basics" data-search-title="Reading RTL">
+            <h3>Reading RTL</h3>
+            <p>
+              RTL describes which values hardware stores each clock and how combinational logic computes the next signals. It synthesizes into registers, muxes, comparators, state machines, and wiring. Start by identifying stored signals, handshake conditions, and address decoding.
+            </p>
+            <div class="definition-grid">
+              <article>
+                <h4>Combinational logic</h4>
+                <p><code>assign</code> or <code>always @(*)</code> implements address comparisons, multiplexing, and enables without clocked storage.</p>
+              </article>
+              <article>
+                <h4>Sequential logic</h4>
+                <p><code>always @(posedge clk)</code> stores values on clock edges, including latched addresses, data, and FSM state.</p>
+              </article>
+              <article>
+                <h4>Handshake</h4>
+                <p>Sender and receiver agree on a transfer in the same cycle. Look for AXI VALID/READY and AHB or APB ready signals.</p>
+              </article>
+              <article>
+                <h4>FSM</h4>
+                <p>A state machine decomposes a protocol into steps. The bridge coordinates AXI address, data, and response with APB setup and access.</p>
+              </article>
+            </div>
+          </section>
+
+          <div class="hardware-card-grid">
+            <a class="project-card project-card-compact" href="04-apb-bus.html">
+              <span class="project-thumb">APB</span>
+              <strong>APB Control Bus</strong>
+              <small>Register maps, setup and access, SRAM, interrupts</small>
+            </a>
+            <a class="project-card project-card-compact" href="05-ahb-bus.html">
+              <span class="project-thumb">AHB</span>
+              <strong>AHB Pipelined Bus</strong>
+              <small>master/decoder/slave, address/data phase, SP-SRAM wait-state</small>
+            </a>
+            <a class="project-card project-card-compact" href="06-axi-bus.html">
+              <span class="project-thumb">AXI</span>
+              <strong>AXI Channel Bus</strong>
+              <small>AW/W/B, AR/R, VALID/READY handshake, Lab7 AXI slave</small>
+            </a>
+            <a class="project-card project-card-compact" href="07-axi-to-apb-bridge.html">
+              <span class="project-thumb">BRG</span>
+              <strong>AXI-to-APB Bridge</strong>
+              <small>Read/write FSMs, four APB registers, and testbench results</small>
+            </a>
+          </div>
+
+          <section class="doc-section searchable-section" id="flow" data-search-title="Lab sequence">
+            <h3>Lab sequence</h3>
+            <p>
+              The labs progress from registers through SRAM, interrupts, AHB phases, AXI channels, and protocol conversion. Each article connects concepts, signals, RTL, and tests.
+            </p>
+            <div class="lab-timeline">
+              <article>
+                <span>Lab2~4</span>
+                <h4>APB registers, SRAM, interrupts</h4>
+                <p>Address decoding, write commit, read mux, start, pending, and mask registers.</p>
+              </article>
+              <article>
+                <span>Lab5~6</span>
+                <h4>AHB registers and single-port SRAM</h4>
+                <p>Address and data phases, HREADY, zero-wait writes, and one-wait reads.</p>
+              </article>
+              <article>
+                <span>Lab7</span>
+                <h4>AXI slave register block</h4>
+                <p>I checked VALID/READY separately for AW/W/B and AR/R.</p>
+              </article>
+              <article>
+                <span>Project</span>
+                <h4>AXI-to-APB Bridge</h4>
+                <p>Separate read and write FSMs converted the protocols. All four register readbacks passed.</p>
+              </article>
+            </div>
+          </section>
+
+          <footer class="page-footer">
+            <a href="../../index.html#hardware-notes">Back to Jay Tech Notes</a>
+            <a href="04-apb-bus.html">Start with APB</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

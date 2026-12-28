@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="We model distortion and find the sensor location corresponding to each corrected output point." />
+  <title>How DVS rectification works — Jay Tech Notes</title>
+  <link rel="stylesheet" href="../../../styles.css?v=20260821-rectify-v2" />
+  <script src="../../../script.js" defer>
+</script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/rectify/02-rectification-principles.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/rectify/02-rectification-principles.html" />
+  </head>
+<body class="rectify-doc-page">
+<div class="site-shell">
+<main class="content-wrap" id="top">
+<article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/rectify/02-rectification-principles.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+      <div class="document-kicker">
+<span>Rectification guide</span>
+<div class="kicker-actions">
+<span class="draft-label">Principles</span>
+</div>
+</div>
+      <a class="home-link" href="../../index.html#nrv-dvs-rectify">Back to DVS rectification</a>
+<nav class="chapter-switcher" aria-label="Rectification articles">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a class="current" href="02-rectification-principles.html">2. How rectification works</a>
+<a href="03-viewer-rectification.html">3. Using Viewer</a>
+</div>
+</nav>
+      <h1>2. How DVS rectification works</h1>
+      <p class="lead">We model distortion and find the sensor location corresponding to each corrected output point. For DVS we choose the nearest integer pixel and store this mapping in a lookup table (LUT) for live use.</p>
+      <aside class="scope-note">
+<strong>In this chapter</strong>
+<p>From lens distortion to inverse mapping, nearest-pixel selection, and lookup table generation.</p>
+</aside>
+
+      <section class="doc-section searchable-section" id="lens">
+<h3>2.1 Ideal and measured positions</h3>
+<p>A pinhole model predicts a projection. Lens curvature, assembly tolerances, and slight sensor misalignment can move the recorded point to another pixel.</p>
+<p>Calibration quantifies the difference. Rectify uses those values to remap events.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/lens-sensor-decentring.png" alt="Lens, optical axis, and sensor" />
+<figcaption>How lens and sensor misalignment affects coordinates.</figcaption>
+</figure>
+</section>
+
+      <section class="doc-section searchable-section" id="distortion">
+<h3>2.2 How distortion changes coordinates</h3>
+<p>A small set of coefficients models radial and tangential distortion and, when needed, thin-prism effects.</p>
+        <section class="rectify-topic" id="radial">
+<h4>2.2.1 Radial distortion</h4>
+<p>Distortion tends to increase with distance from the center, making straight lines bulge outward or inward.</p>
+<p>The equations use the radius <em>r</em> to compute the displacement along <em>x</em> and <em>y</em>.</p>
+<div class="rectify-distortion-row">
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/paper-radial-distortion-types.png" alt="Barrel and pincushion distortion" />
+<figcaption>Grid lines bending outward or inward under radial distortion.</figcaption>
+</figure>
+<div class="rectify-math-panel">
+<math display="block">
+<mrow>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>=</mo>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<msup>
+<mi>y</mi>
+<mn>2</mn>
+</msup>
+</mrow>
+</math>
+<math display="block">
+<mrow>
+<mi>L</mi>
+<mo>(</mo>
+<mi>r</mi>
+<mo>)</mo>
+<mo>=</mo>
+<mfrac>
+<mrow>
+<mn>1</mn>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>1</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>2</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>4</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>3</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>6</mn>
+</msup>
+</mrow>
+<mrow>
+<mn>1</mn>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>4</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>5</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>4</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>k</mi>
+<mn>6</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>6</mn>
+</msup>
+</mrow>
+</mfrac>
+</mrow>
+</math>
+<math display="block">
+<mrow>
+<msub>
+<mi>x</mi>
+<mi>r</mi>
+</msub>
+<mo>=</mo>
+<mi>x</mi>
+<mi>L</mi>
+<mo>(</mo>
+<mi>r</mi>
+<mo>)</mo>
+<mo>,</mo>
+<mspace width="1em"/>
+<msub>
+<mi>y</mi>
+<mi>r</mi>
+</msub>
+<mo>=</mo>
+<mi>y</mi>
+<mi>L</mi>
+<mo>(</mo>
+<mi>r</mi>
+<mo>)</mo>
+</mrow>
+</math>
+</div>
+</div>
+</section>
+        <section class="rectify-topic" id="tangential">
+<h4>2.2.2 Tangential distortion</h4>
+<p>A decentered or tilted lens relative to the sensor can produce asymmetric distortion. <em>p₁</em>, <em>p₂</em> represent this asymmetric displacement.</p>
+<div class="rectify-distortion-row">
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/tangential-distortion.png" alt="Tangential distortion" />
+<figcaption>An asymmetric grid deformation caused by tangential distortion.</figcaption>
+</figure>
+<div class="rectify-math-panel">
+<math display="block">
+<mrow>
+<mi>Δ</mi>
+<msub>
+<mi>x</mi>
+<mi>t</mi>
+</msub>
+<mo>=</mo>
+<mn>2</mn>
+<msub>
+<mi>p</mi>
+<mn>1</mn>
+</msub>
+<mi>x</mi>
+<mi>y</mi>
+<mo>+</mo>
+<msub>
+<mi>p</mi>
+<mn>2</mn>
+</msub>
+<mo>(</mo>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<mn>2</mn>
+<msup>
+<mi>x</mi>
+<mn>2</mn>
+</msup>
+<mo>)</mo>
+</mrow>
+</math>
+<math display="block">
+<mrow>
+<mi>Δ</mi>
+<msub>
+<mi>y</mi>
+<mi>t</mi>
+</msub>
+<mo>=</mo>
+<msub>
+<mi>p</mi>
+<mn>1</mn>
+</msub>
+<mo>(</mo>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<mn>2</mn>
+<msup>
+<mi>y</mi>
+<mn>2</mn>
+</msup>
+<mo>)</mo>
+<mo>+</mo>
+<mn>2</mn>
+<msub>
+<mi>p</mi>
+<mn>2</mn>
+</msub>
+<mi>x</mi>
+<mi>y</mi>
+</mrow>
+</math>
+</div>
+</div>
+</section>
+        <section class="rectify-topic" id="thin-prism">
+<h4>2.2.3 Thin-prism terms</h4>
+<p>Some models include thin-prism terms. Add them to the other contributions when computing the final coordinates.</p>
+<div class="rectify-distortion-row">
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/thin-prism-distortion.png" alt="Thin-prism distortion" />
+<figcaption>Grid with thin-prism distortion.</figcaption>
+</figure>
+<div class="rectify-math-panel">
+<math display="block">
+<mrow>
+<mi>Δ</mi>
+<msub>
+<mi>x</mi>
+<mi>s</mi>
+</msub>
+<mo>=</mo>
+<msub>
+<mi>s</mi>
+<mn>1</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>s</mi>
+<mn>2</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>4</mn>
+</msup>
+</mrow>
+</math>
+<math display="block">
+<mrow>
+<mi>Δ</mi>
+<msub>
+<mi>y</mi>
+<mi>s</mi>
+</msub>
+<mo>=</mo>
+<msub>
+<mi>s</mi>
+<mn>3</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>2</mn>
+</msup>
+<mo>+</mo>
+<msub>
+<mi>s</mi>
+<mn>4</mn>
+</msub>
+<msup>
+<mi>r</mi>
+<mn>4</mn>
+</msup>
+</mrow>
+</math>
+</div>
+</div>
+</section>
+      </section>
+
+      <section class="doc-section searchable-section" id="source-coordinate">
+<h3>2.3 Mapping output points to the source sensor</h3>
+<p>For each corrected output pixel, Rectify determines where to sample the original sensor. These steps map <em>(u, v)</em> to the source position <em>(uₛ, vₛ)</em>.</p>
+<p class="rectify-io-line"><strong>Input:</strong> Corrected coordinates <em>(u, v)</em> <b>→</b> <strong>Output:</strong> Source sensor coordinates <em>(uₛ, vₛ)</em></p>
+<div class="rectify-calc-steps">
+<div>
+<span>Step 1</span>
+<h4>Normalize the output coordinates</h4>
+<p>Use focal lengths and the principal point to convert pixel positions to normalized coordinates.</p>
+<math display="block">
+<mrow>
+<mi>x</mi>
+<mo>=</mo>
+<mfrac>
+<mrow>
+<mi>u</mi>
+<mo>-</mo>
+<msub>
+<mi>c</mi>
+<mi>x</mi>
+</msub>
+</mrow>
+<msub>
+<mi>f</mi>
+<mi>x</mi>
+</msub>
+</mfrac>
+<mo>,</mo>
+<mspace width="1em"/>
+<mi>y</mi>
+<mo>=</mo>
+<mfrac>
+<mrow>
+<mi>v</mi>
+<mo>-</mo>
+<msub>
+<mi>c</mi>
+<mi>y</mi>
+</msub>
+</mrow>
+<msub>
+<mi>f</mi>
+<mi>y</mi>
+</msub>
+</mfrac>
+</mrow>
+</math>
+</div>
+<div>
+<span>Step 2</span>
+<h4>Apply the lens model</h4>
+<p>Combine the radial and tangential terms, plus thin-prism terms if applicable.</p>
+<math display="block">
+<mrow>
+<msub>
+<mi>x</mi>
+<mi>d</mi>
+</msub>
+<mo>=</mo>
+<mi>x</mi>
+<mi>L</mi>
+<mo>(</mo>
+<mi>r</mi>
+<mo>)</mo>
+<mo>+</mo>
+<mi>Δ</mi>
+<msub>
+<mi>x</mi>
+<mi>t</mi>
+</msub>
+<mo>+</mo>
+<mi>Δ</mi>
+<msub>
+<mi>x</mi>
+<mi>s</mi>
+</msub>
+</mrow>
+</math>
+<math display="block">
+<mrow>
+<msub>
+<mi>y</mi>
+<mi>d</mi>
+</msub>
+<mo>=</mo>
+<mi>y</mi>
+<mi>L</mi>
+<mo>(</mo>
+<mi>r</mi>
+<mo>)</mo>
+<mo>+</mo>
+<mi>Δ</mi>
+<msub>
+<mi>y</mi>
+<mi>t</mi>
+</msub>
+<mo>+</mo>
+<mi>Δ</mi>
+<msub>
+<mi>y</mi>
+<mi>s</mi>
+</msub>
+</mrow>
+</math>
+</div>
+<div>
+<span>Step 3</span>
+<h4>Recover source pixels</h4>
+<p>Apply the original intrinsics to find the sensor position <em>(uₛ, vₛ)</em>.</p>
+<math display="block">
+<mrow>
+<msub>
+<mi>u</mi>
+<mi>s</mi>
+</msub>
+<mo>=</mo>
+<msub>
+<mi>f</mi>
+<mi>x</mi>
+</msub>
+<msub>
+<mi>x</mi>
+<mi>d</mi>
+</msub>
+<mo>+</mo>
+<msub>
+<mi>c</mi>
+<mi>x</mi>
+</msub>
+<mo>,</mo>
+<mspace width="1em"/>
+<msub>
+<mi>v</mi>
+<mi>s</mi>
+</msub>
+<mo>=</mo>
+<msub>
+<mi>f</mi>
+<mi>y</mi>
+</msub>
+<msub>
+<mi>y</mi>
+<mi>d</mi>
+</msub>
+<mo>+</mo>
+<msub>
+<mi>c</mi>
+<mi>y</mi>
+</msub>
+</mrow>
+</math>
+</div>
+</div>
+<p class="rectify-key-statement">Each output location now has a source coordinate.</p>
+<p>For stereo, we also use relative pose to bring corresponding points to the same y coordinate on horizontal epipolar lines. The matcher can then search mainly along each row.</p>
+</section>
+
+      <section class="doc-section searchable-section" id="nearest">
+<h3>2.4 Choose the nearest DVS pixel</h3>
+<p>A source coordinate can be fractional, for example <em>(103.2, 198.7)</em>. Intensity images allow interpolation, but DVS events carry discrete ON or OFF states at integer pixels.</p>
+<p>NRV Rectify chooses the nearest integer pixel. Here it selects <em>(103, 199)</em> and keeps the original polarity.</p>
+<figure class="rectify-figure">
+<img src="../../../assets/rectify/nearest-dvs-pixel-selection.png" alt="Nearest integer pixel for a fractional source position" />
+<figcaption>Choose the nearest integer pixel.</figcaption>
+</figure>
+</section>
+
+      <section class="doc-section searchable-section" id="lut">
+<h3>2.5 Precompute the lookup table</h3>
+<p>As long as camera settings stay fixed, the inverse mapping is reusable. Setup saves it in a LUT.</p>
+<p>Live processing looks up source coordinates instead of evaluating the full distortion equations again.</p>
+<div class="rectify-flow-set" aria-label="Setup and runtime stages">
+<div class="rectify-flow-row">
+<strong>Setup</strong>
+<span>calibration.yaml</span>
+<b>→</b>
+<span>Compute coordinates</span>
+<b>→</b>
+<span>Build the LUT</span>
+</div>
+<div class="rectify-flow-row">
+<strong>Runtime</strong>
+<span>DVS Packet</span>
+<b>→</b>
+<span>Read the LUT</span>
+<b>→</b>
+<span>Rectified DVS Packet</span>
+</div>
+</div>
+</section>
+
+      <section class="doc-section searchable-section" id="roi">
+<h3>2.6 Valid ROI and final output</h3>
+<p>Some corrected pixels map beyond the sensor. They have no event source and are excluded.</p>
+<p>NRV Rectify keeps only the valid region of interest and does not stretch the crop back to the original resolution.</p>
+<h4 class="rectify-process-heading">① Raw events</h4>
+<p class="rectify-process-copy">Original events with lens distortion.</p>
+<figure class="rectify-figure rectify-process-figure">
+<img src="../../../assets/rectify/process-original.png" alt="Raw DVS events" />
+<figcaption>Raw DVS events</figcaption>
+</figure>
+<h4 class="rectify-process-heading">② After remapping</h4>
+<p class="rectify-process-copy">Undistortion leaves some edge locations without valid source pixels.</p>
+<figure class="rectify-figure rectify-process-figure">
+<img src="../../../assets/rectify/process-undistorted.png" alt="Remapped events" />
+<figcaption>Remapped coordinates</figcaption>
+</figure>
+<h4 class="rectify-process-heading">③ Apply the valid ROI</h4>
+<p class="rectify-process-copy">Keep locations backed by real sensor pixels without upscaling.</p>
+<figure class="rectify-figure rectify-process-figure">
+<img src="../../../assets/rectify/process-valid-roi.png" alt="Valid ROI output" />
+<figcaption>Valid ROI output</figcaption>
+</figure>
+</section>
+
+      <div class="transition-note" role="note">
+<p>
+<strong>Next:</strong> Chapter 3 loads the YAML file, prepares the maps, and activates Rectify on a live stream.</p>
+</div>
+      <p class="bottom-author">By Jaeyeon Park</p>
+<nav class="chapter-switcher chapter-switcher-bottom">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a class="current" href="02-rectification-principles.html">2. How rectification works</a>
+<a href="03-viewer-rectification.html">3. Using Viewer</a>
+</div>
+</nav>
+<nav class="article-pager">
+<a class="pager-link pager-prev" href="01-why-rectification.html">Previous: 1. Why rectify DVS images?</a>
+<a class="pager-link pager-next" href="03-viewer-rectification.html">Next: 3. Using Viewer</a>
+</nav>
+<p class="search-empty" role="status" hidden>No section headings match.</p>
+<footer class="page-footer">
+<span>Jay Tech Notes</span>
+<a href="#top">Back to top</a>
+</footer>
+    </article>
+</main>
+  </div>
+</body>
+</html>

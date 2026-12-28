@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="AXI (Advanced eXtensible Interface) connects CPUs, DMA engines, accelerators, and memory controllers." />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>AXI channels — SoC and FPGA notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/soc/06-axi-bus.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/soc/06-axi-bus.html" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/soc/06-axi-bus.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>SoC and FPGA study notes</span>
+            <div class="kicker-actions"><span class="draft-label">Soongsil undergraduate research internship</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#hardware-notes">Back to SoC and FPGA notes</a>
+          <nav class="chapter-switcher" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a class="current" href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <h1>3. AXI Channel Bus</h1>
+          <p class="lead">
+            AXI (Advanced eXtensible Interface) connects CPUs, DMA engines, accelerators, and memory controllers. Where AHB overlaps phases on a shared bus, AXI separates read and write addresses, data, and write responses. This article traces the five channels and their handshakes in the Lab 7 slave.
+          </p>
+          <div class="scope-note">
+            <strong>Key questions</strong>
+            <span>Why separate channels? When does VALID/READY complete a transfer? How did the Lab 7 RTL handle reads and writes?</span>
+          </div>
+
+          <section class="doc-section searchable-section" id="why-axi" data-search-title="3.1 Why is AXI more complex than AHB?">
+            <h3>3.1 Why is AXI more complex than AHB?</h3>
+            <p>
+              Each AXI channel has its own handshake. Write addresses and data can arrive independently, and reads and writes can proceed concurrently. Larger systems can use bursts, outstanding requests, and IDs to increase throughput.
+            </p>
+            <p>
+              Lab 7 uses a subset of AXI. Check acceptance of the address, data, and response separately rather than looking at one cycle for the whole transaction.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI bus topology</div>
+              <img src="../../../assets/soongsil-pdf-axi-soc-topology.png" alt="AXI bus topology" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="channels" data-search-title="AXI 5 channel">
+            <h3>3.2 The five channels</h3>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Channel</th><th>Key signals</th><th>Role</th><th>Lab 7 and final project</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>AW</td><td>AWVALID, AWREADY, AWADDR, AWLEN</td><td>Write address and burst information</td><td>Latch the target on the address handshake.</td></tr>
+                  <tr><td>W</td><td>WVALID, WREADY, WDATA, WLAST</td><td>Write data beat</td><td>Check the W handshake independently of AW.</td></tr>
+                  <tr><td>B</td><td>BVALID, BREADY, BRESP</td><td>Write response</td><td>The lab returns OKAY (2'b00).</td></tr>
+                  <tr><td>AR</td><td>ARVALID, ARREADY, ARADDR, ARLEN</td><td>Read address and burst information</td><td>Starts the read path.</td></tr>
+                  <tr><td>R</td><td>RVALID, RREADY, RDATA, RRESP, RLAST</td><td>Read data and response</td><td>The last RVALID/RREADY handshake must include RLAST.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AXI independent channels</div>
+              <img src="../../../assets/soongsil-pdf-axi-independent-channels.png" alt="AXI independent channels" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="handshake" data-search-title="VALID READY handshake">
+            <h3>3.3 VALID/READY rules</h3>
+            <p>
+              A transfer occurs only when both signals are high on the same clock edge. VALID says the sender has a usable payload. READY says the receiver can accept it. Neither signal alone completes the transfer.
+            </p>
+            <ol class="sequence-list">
+              <li><strong>AW handshake:</strong> Accept and latch the write address.</li>
+              <li><strong>W handshake:</strong> Accept write data. WLAST marks the final beat.</li>
+              <li><strong>B handshake:</strong> The slave returns BRESP and the master accepts it with BREADY.</li>
+              <li><strong>AR handshake:</strong> Accept and latch the read address.</li>
+              <li><strong>R handshake:</strong> The slave drives RDATA/RRESP/RLAST and the master accepts them with RREADY.</li>
+            </ol>
+            <div class="wiki-panel">
+              <h4>Reading waveforms</h4>
+              <p>
+                AWVALID alone does not establish a write. Identify the AW and W handshakes independently, then check completion on B. For reads, inspect AR and R separately.
+              </p>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="lab7" data-search-title="Lab7 AXI RTL">
+            <h3>3.4 Lab7 RTL: AXI slave register block</h3>
+            <p>
+              Lab 7 implements an AXI register block with A at 0x7000_0000, B at 0x7000_0004, and C = A + B at 0x7000_0008. Register access through independent channels is the focus.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab7 AXI register block</div>
+              <img src="../../../assets/soongsil-pdf-axi-lab7-block.png" alt="Lab7 AXI register block" />
+            </figure>
+            <p>
+              The AW handshake latches the address and the W handshake writes WDATA to that register. AR latches the read address and R returns the selected value on RDATA. Normal responses use OKAY (2'b00).
+            </p>
+            <div class="rtl-card">
+              <span>Lab7_AxiIfBlk.v: handshake fire conditions</span>
+              <pre><code>assign wAwFire = iS_AwValid && oS_AwReady;
+assign wWFire  = iS_WValid  && oS_WReady;
+assign wBFire  = oS_BValid  && iS_BReady;
+
+assign wArFire = iS_ArValid && oS_ArReady;
+assign wRFire  = oS_RValid  && iS_RReady;</code></pre>
+            </div>
+            <div class="rtl-card">
+              <span>Lab7_AxiIfBlk.v: register reads and writes</span>
+              <pre><code>if (wAwFire) begin
+  rWrActive    <= 1'b1;
+  rWrAddr      <= {iS_AwAddr[31:2], 2'b00};
+  rWrBeatsLeft <= {1'b0, iS_AwLen} + 3'd1;
+end
+
+if (wWFire && rWrActive) begin
+  case (rWrAddr)
+    32'h7000_0000: oInA <= iS_WData;
+    32'h7000_0004: oInB <= iS_WData;
+    default: ;
+  endcase
+end
+
+if (rRdActive && !oS_RValid) begin
+  case (rRdAddr)
+    32'h7000_0000: oS_RData <= oInA;
+    32'h7000_0004: oS_RData <= oInB;
+    32'h7000_0008: oS_RData <= iOutC;
+    default:       oS_RData <= 32'h0;
+  endcase
+end</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab7 AXI waveform - full transaction view</div>
+              <img src="../../../assets/soongsil-pdf-axi-lab7-waveform-left.png" alt="Lab7 AXI waveform full transaction view" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab7 AXI waveform - cursor check</div>
+              <img src="../../../assets/soongsil-pdf-axi-lab7-waveform-right.png" alt="Lab7 AXI waveform cursor check" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="waveform" data-search-title="3.5 Waveform checks">
+            <h3>3.5 Waveform checks</h3>
+            <p>
+              I verified the independent handshakes, write completion on AW/W/B, read completion on AR/R, RLAST, and response codes. These checks guided the separate FSMs in the AXI-to-APB project.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab7 - AXI slave channel waveform</div>
+              <img src="../../../assets/soongsil-lab7-axi-waveform.png" alt="Lab 7 AXI slave waveform" />
+              <figcaption>Each channel is shown at the cycle where VALID and READY coincide.</figcaption>
+            </figure>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a href="05-ahb-bus.html">2. AHB</a>
+              <a class="current" href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next bus articles">
+            <a class="pager-link pager-prev" href="05-ahb-bus.html">Previous: AHB</a>
+            <a class="pager-link pager-next" href="07-axi-to-apb-bridge.html">Next: AXI-to-APB bridge</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>SoC and FPGA study notes</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

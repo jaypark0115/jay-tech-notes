@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="I wrote the Viewer Guide and feature documentation to take new users from connection to recording and playback." />
+    <title>Documentation and product website — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/viewer/viewer.css?v=20261103-doc-previews" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/viewer/03-documentation-and-website.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/viewer/03-documentation-and-website.html" />
+  </head>
+  <body class="troubleshooting-page viewer-doc-page">
+    <div class="site-shell"><main class="content-wrap" id="top"><article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/viewer/03-documentation-and-website.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+      <div class="document-kicker"><span>NRV Viewer development</span><div class="kicker-actions"><span class="draft-label">Viewer · 03</span></div></div>
+      <a class="home-link" href="../../index.html#nrv-viewer">Back to NRV Viewer development</a>
+      <nav class="chapter-switcher" aria-label="Viewer development articles"><span class="chapter-switcher-label">Viewer articles</span><div>
+        <a href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+        <a href="02-sensor-controls.html">2. Extending sensor controls</a>
+        <a class="current" aria-current="page" href="03-documentation-and-website.html">3. Documentation and product website</a>
+      </div></nav>
+      <h1>Documentation and product website</h1>
+      <p class="lead">I wrote the Viewer Guide and feature documentation to take new users from connection to recording and playback. I also updated the homepage animation, product introductions, and specification tables to connect product selection with camera operation.</p>
+
+      <section class="doc-section searchable-section" id="documentation" data-search-title="1. Organizing instructions around the task">
+        <h3>1. Organizing instructions around the task</h3>
+        <p>A developer needs a register address. A new user first needs to know where the cable goes and what to select. I reordered the material around connections, Viewer operation, and then underlying principles.</p>
+        <p>The Viewer Guide covers the complete workflow. Camera Interfaces describes connectors, External Signals covers synchronization with other devices, and Sensor Controls covers orientation, events, and regions. I matched UI labels and documented stop and restart requirements where they occur.</p>
+        <p>For each feature I described the goal, prerequisites, controls, and expected result. The trigger guide starts with synchronizing to an external device, then selects the input and edge, prepares capture and recording, and finally supplies pulses. I checked the sequence against the implementation.</p>
+        <h4>Viewer Guide: connection through playback</h4>
+        <p>I numbered controls on screenshots for device selection, configuration, streaming, saving, and playback. I separated file selection from starting acquisition so readers know to wait for successful application before pressing Start.</p>
+        <p>I distinguished sensor FPS from Frame Generation, then contrasted raw .dvs packets with rendered BMP and AVI files. The guide checks destination, free space, recording duration, and completion. Playback covers opening a recording without a camera, seeking, changing accumulation, and adjusting colors.</p>
+        <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/software/viewer-guide/" target="_blank" rel="noopener noreferrer">
+          <img src="../../../assets/viewer/viewer-guide-preview.png" width="1440" height="900" alt="Viewer Guide connection steps" loading="lazy" />
+          <span class="resource-preview-copy"><strong>Viewer Guide <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Official guide with screenshots from initial connection through file playback.</span></span>
+        </a>
+      </section>
+
+      <section class="doc-section searchable-section" id="technology" data-search-title="2. Explaining NRV technology">
+        <h3>2. Explaining NRV technology</h3>
+        <p>I wrote About NRV for readers new to event vision. It starts with brightness changes and introduces event frames, Group AER, Global Reset, and Global Hold.</p>
+        <p>An event frame associates pixel changes with a shared frame time. Group AER packs events into a transmission unit. Likewise, Global Reset sets a brightness reference and Global Hold latches measurement results. I explained these separate functions explicitly.</p>
+        <p>Viewer can combine multiple sensor frames into one displayed image. That explains both the difference between high sensor rates and slower display refresh and the effect of accumulation time on trails and point density.</p>
+        <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/about-NRV/" target="_blank" rel="noopener noreferrer">
+          <img src="../../../assets/viewer/about-nrv-docs.jpg" width="1265" height="712" alt="About NRV event processing" loading="lazy" />
+          <span class="resource-preview-copy"><strong>About NRV <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">My introduction to event frames, Group AER, and Global Reset and Hold, organized around the information each handles.</span></span>
+        </a>
+        <p>Integrating the sensor controls helped me explain a setting through its effect on measurements and timing.</p>
+        <p>The documentation follows the data path: recover coordinates and timestamps, accumulate events, then color the display. I placed sensitivity, sensor output, and palette controls at their respective stages.</p>
+      </section>
+
+      <section class="doc-section searchable-section" id="connection-guides" data-search-title="3. From wiring to verification">
+        <h3>3. From wiring to verification</h3>
+        <p>I paired connector photos with pinouts. DELTA 01 uses SMA and DELTA 10 uses M8, with different signal support. The guide shows where to connect Trigger In, Trigger Out, and the external clock.</p>
+        <p>Timing diagrams align input edges with frame starts for Single, Burst single, and Burst. They show how many frames follow one edge and distinguish elapsed time from frame order in the metadata.</p>
+        <p>I illustrated Sensor Controls with real screenshots, distinguishing display flips from output orientation, polarity selection from conversion, and sensor scanning from cropping. Users can go directly to the relevant procedure.</p>
+        <p>Every procedure ends with a check. After selecting an ROI, verify the coordinates of incoming events. After configuring a trigger, count the frames following an edge. Readers can judge success from the actual output.</p>
+        <div class="viewer-table"><table>
+          <caption>From implementation constraints to instructions</caption>
+          <thead><tr><th scope="col">Condition in code</th><th scope="col">Reason in the guide</th><th scope="col">User check</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Verify standby before changing output</th><td>Stop streaming and recording before changing data semantics</td><td>Readback and restarted image</td></tr>
+            <tr><th scope="row">Convert Crop and APS bounds</th><td>Pixel output and scan blocks use different units</td><td>Selected rectangle, covered blocks, actual output</td></tr>
+            <tr><th scope="row">Receiver waits for an external edge</th><td>An idle stream is normal before the first pulse</td><td>Input edges vs. frames</td></tr>
+            <tr><th scope="row">Check preset model and clock</th><td>Match the preset to the device and capture conditions</td><td>Model, resolution, fps, and applied values</td></tr>
+          </tbody>
+        </table></div>
+        <div class="resource-preview-grid">
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/camera-interfaces/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/camera-interfaces-preview.png" width="1440" height="900" alt="Connectors and signal directions" loading="lazy" />
+            <span class="resource-preview-copy"><strong>Camera Interfaces <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Model-specific connectors, pinouts, cable layouts, and external devices.</span></span>
+          </a>
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/external-signals/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/external-signals-preview.png" width="1440" height="900" alt="External trigger and timing documentation" loading="lazy" />
+            <span class="resource-preview-copy"><strong>External Signals <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">How to use input triggers, timing outputs, and external clocks.</span></span>
+          </a>
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/sensor-features/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/sensor-controls-docs.jpg" width="1265" height="712" alt="Sensor Flip, Event Output, and Sensor Region" loading="lazy" />
+            <span class="resource-preview-copy"><strong>Sensor Controls <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Sensor orientation, event output, and ROI controls, from purpose to operation.</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="doc-section searchable-section" id="high-speed" data-search-title="4. Linking updates to configuration files">
+        <h3>4. Linking updates to configuration files</h3>
+        <p>The news post announces supported high-speed modes. The instructions link directly to the resolution and fps presets and explain how to apply them. I connected the two so users could go from the announcement to a working configuration.</p>
+        <p>The list shows both frame rate and sensor area. Wide coverage and very fast sampling of a small region serve different needs. I documented downloading, stopping acquisition, applying the preset, and restarting.</p>
+        <p>Model, frame rate, and resolution appear in filenames and download labels, so a file remains identifiable when moved or shared with recordings. News summarizes changes. The guide holds reusable files and instructions.</p>
+        <p>The release announcement explains what changed. High-Speed Preset Downloads supplies the files and procedures.</p>
+        <div class="resource-preview-grid">
+          <a class="resource-preview" href="https://nrv.kr/news/2026-10-27-high-speed-capture-support-update/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/high-speed-news-preview.png" width="1440" height="900" alt="High-speed capture announcement" loading="lazy" />
+            <span class="resource-preview-copy"><strong>High-speed capture update <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Technical announcement of new capture modes.</span></span>
+          </a>
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/high-speed-presets/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/high-speed-presets-preview.png" width="1440" height="900" alt="Download presets by rate and resolution" loading="lazy" />
+            <span class="resource-preview-copy"><strong>High-Speed Preset Downloads <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Presets by resolution and fps and how to apply them in Viewer.</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="doc-section searchable-section" id="website" data-search-title="5. Homepage and specifications">
+        <h3>5. Homepage and specifications</h3>
+        <p>I added camera imagery and animation to the NRV homepage and improved navigation to product pages, technology descriptions, and developer documentation.</p>
+        <p>The Astro hero presents DELTA 01 and DELTA 10 together. Hover and keyboard focus highlight the same image and background. Touch goes directly to the selected product without waiting for a hover state.</p>
+        <div class="resource-preview-grid">
+          <a class="resource-preview" href="https://nrv.kr/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/nrv-homepage.png" width="1913" height="1510" alt="NRV animated homepage" loading="lazy" />
+            <span class="resource-preview-copy"><strong>NRV homepage <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Camera imagery, transitions, and links to product and technology pages.</span></span>
+          </a>
+          <a class="resource-preview" href="https://nrv.kr/products/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/nrv-products.png" width="1744" height="1641" alt="DELTA comparison table and product cards" loading="lazy" />
+            <span class="resource-preview-copy"><strong>Products <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Comparable resolution, frame rate, interface, and physical specifications.</span></span>
+          </a>
+        </div>
+        <p>The product pages compare resolution, frame rate, interface, size, and weight using consistent fields. The homepage helps visitors choose a camera, while the documentation helps them connect and operate it.</p>
+        <p>Product details and comparison tables read from one set of specifications to prevent stale values. I labeled conditions such as full-resolution fps, latency to host, and weight without a lens.</p>
+        <p>Small screens stack text and images and load appropriately sized assets. The main product image loads first. Reduced-motion preferences disable transitions without removing product information or navigation.</p>
+      </section>
+
+      <section class="doc-section searchable-section" id="closing" data-search-title="6. Writing about what I built">
+        <h3>6. Writing about what I built</h3>
+        <p>Documenting the controls made me recheck assumptions from the user’s perspective. Similar labels affect different pipeline stages. Applying a setting and restarting capture are distinct actions. Preparing screenshots and timing diagrams helped refine the workflow itself.</p>
+        <p>I now start with the intended result, then explain how to configure and verify it. I introduce the underlying principle where it helps and use the actual button labels for each action.</p>
+        <p>Building on the team’s Viewer integration, I implemented the sensor controls, wrote the guides, and improved the product site. The work took me from acquiring data myself to helping others reproduce the same operations.</p>
+      </section>
+
+      <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More Viewer articles"><span class="chapter-switcher-label">Viewer articles</span><div>
+        <a href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+        <a href="02-sensor-controls.html">2. Extending sensor controls</a>
+        <a class="current" aria-current="page" href="03-documentation-and-website.html">3. Documentation and product website</a>
+      </div></nav>
+      <nav class="article-pager" aria-label="Previous and next"><a class="pager-link pager-prev" href="02-sensor-controls.html">Previous: Sensor controls</a><a class="pager-link pager-next" href="../../index.html#nrv-viewer">Back to the collection</a></nav>
+      <div class="bottom-author">by jy</div>
+      <footer class="page-footer"><span>Jay Tech Notes · NRV Viewer development</span><a href="#top">Back to top</a></footer>
+    </article></main></div>
+  </body>
+</html>

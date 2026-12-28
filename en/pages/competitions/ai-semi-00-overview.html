@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Our goal was to move a 1–30 g ball on a 30 × 30 cm board into a circle of radius 1 cm at its center."
+    />
+    <title>AI semiconductor competition: SNN BallControl</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/ai-semi-00-overview.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/ai-semi-00-overview.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/ai-semi-00-overview.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>2025 National Student AI Semiconductor Circuit Design Competition · Team Banjjak Banjjak</span>
+            <div class="kicker-actions"><span class="draft-label">Project introduction</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a class="current" href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <h1>An SNN controller for BallControl</h1>
+          <p class="lead">
+              Our goal was to move a 1–30 g ball on a 30 × 30 cm board into a circle of radius 1 cm at its center. We applied spiking neural network principles to the controller, from encoding inputs to updating LIF neurons, generating directional outputs, and checking simulation and synthesis results.
+            </p>
+
+          <section class="case-summary" aria-labelledby="ai-summary-title">
+            <div>
+              <h2 id="ai-summary-title">Project overview</h2>
+              <p>
+              The final network used 99 inputs, 32 hidden neurons, and four outputs. One active cell on an 11 × 9 grid encoded position. The number of input spikes in a time window encoded weight. Output counts represented positive and negative control along X and Y.
+            </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Task</dt><dd>Move a ball to the center of a board</dd></div>
+              <div><dt>Architecture</dt><dd>99 input → 32 hidden → 4 output</dd></div>
+              <div><dt>Tools</dt><dd>Verilog, Vivado 2025.1, functional simulation</dd></div>
+              <div><dt>My role</dt><dd>Team lead, requirements, SNN/LIF research, RTL integration, tests and presentation</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="project-at-a-glance" data-search-title="What we built">
+            <h2>What we built</h2>
+            <p>
+              We defined the interfaces first: digital position and weight in, four one-bit spike signals out. The controller splits position error by direction and updates membrane potentials over time to compute each firing count.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="BallControl implementation scope">
+              <div class="case-flow-step">
+                <span>Constraints</span>
+                <strong>Board, mass, target</strong>
+                <small>30 × 30 cm, 1–30 g, 1 cm target radius</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Input model</span>
+                <strong>One-hot position, rate-coded weight</strong>
+                <small>Encode continuous values in space and time</small>
+              </div>
+              <div class="case-flow-step">
+                <span>SNN computation</span>
+                <strong>99→32→4 LIF</strong>
+                <small>Weighted sum, leak, threshold, reset</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Circuit output</span>
+                <strong>+X · −X · +Y · −Y</strong>
+                <small>Directional events upstream of the motor driver</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Verification</span>
+                <strong>RTL simulation · synthesis</strong>
+                <small>Check representative responses and implementation reports</small>
+              </div>
+            </div>
+            <p>
+              The public RTL illustrates the <code>error_encoder → four lif_neuron channels → motor direction output</code> path. The presentation reports simulation and synthesis for the 99 → 32 → 4 experiment. The following articles connect that network to the output-stage code.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="background" data-search-title="From the initial study to the controller">
+            <h2>From the initial study to the controller</h2>
+            <p>
+              In round one we studied LIF membrane updates, time multiplexing, spike encoding, and hardware examples. In round two we applied these to BallControl, representing position and weight with finite bits and clock cycles and converting them to directional signals.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">The BallControl signal path</div>
+              <img
+                src="../../../assets/ai-semi-ballcontrol-system.png"
+                alt="Position and pressure inputs through the SNN to four motor neurons"
+              />
+              <figcaption>
+              Our presentation diagram maps position and pressure inputs to spikes and then to four motor neurons.
+            </figcaption>
+            </figure>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Stage</th><th>Topics</th><th>Role in BallControl</th></tr></thead>
+                <tbody>
+                  <tr><td>Initial study</td><td>SNNs, LIF neurons, spike timing, hardware examples</td><td>Build a controller with memory</td></tr>
+                  <tr><td>Round two requirements</td><td>Board, mass, target, initial position</td><td>Specify input ranges and output directions</td></tr>
+                  <tr><td>Circuit model</td><td>99 inputs, 32 hidden neurons, four outputs</td><td>Convert position and weight to spike counts</td></tr>
+                  <tr><td>Verification</td><td>Verilog simulation, synthesis, Vivado power estimate</td><td>Check behavior and implementation cost</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              A leaky integrate-and-fire (LIF) neuron accumulates incoming spikes, loses some stored potential, and fires at threshold. In our controller, the response to a position error depends on both the repetition of the stimulus and the state retained between steps.
+            </p>
+            <p>
+              We first studied excitation and inhibition and used one-shot inputs to check the direction mapping. To distinguish balls of different weights at the same position, we added rate encoding. We then compared spike counts at representative positions for 15 g and 30 g and examined synthesis and power reports.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="architecture" data-search-title="System design">
+            <h2>System design</h2>
+            <p>
+              Position selects an active input. Weight sets its firing rate. We discretized X from −5 to +5 and Y from −4 to +4. Assigning one neuron to each of the 99 cells gives each position an unambiguous representation.
+            </p>
+            <div class="case-flow" style="--flow-count: 5" aria-label="BallControl data flow">
+              <div class="case-flow-step">
+                <span>01 · Inputs</span>
+                <strong>X, Y, and ball weight</strong>
+                <small>Coordinates at 15 g and 30 g</small>
+              </div>
+              <div class="case-flow-step">
+                <span>02 · Position encoding</span>
+                <strong>11×9 one-hot</strong>
+                <small>Activate one of 99 cells</small>
+              </div>
+              <div class="case-flow-step">
+                <span>03 · State update</span>
+                <strong>32 LIF neurons</strong>
+                <small>Excitation, inhibition, membrane updates</small>
+              </div>
+              <div class="case-flow-step">
+                <span>04 · Directions</span>
+                <strong>Four LIF neurons</strong>
+                <small>+X · −X · +Y · −Y</small>
+              </div>
+              <div class="case-flow-step">
+                <span>05 · Decoding</span>
+                <strong>Spikes per direction</strong>
+                <small>Convert counts into motor direction and magnitude</small>
+              </div>
+            </div>
+
+            <p>
+              The 99 inputs drive 32 hidden neurons, which drive +X, −X, +Y, and −Y outputs. For a ball on the right, −X should fire. Simulation treats spikes as steps. Physical actuation requires another stage to generate motor direction, duration, or PWM commands.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="scope" data-search-title="What each stage established">
+            <h2>What each stage established</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Presentation model</span>
+                <h3>99 → 32 → 4 network and timing</h3>
+                <p>
+                  The FSM runs 100 steps, calculating input spikes, membrane potentials, and output spikes. A decoder counts spikes by direction.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>Reference RTL</span>
+                <h3>Error splitting and four LIF channels</h3>
+                <p>
+              <code>error_encoder</code>, <code>lif_neuron</code>, <code>controller_top</code> show how signed X and Y errors become four one-bit events. Follow the interfaces and state updates to examine the output layer.
+            </p>
+              </article>
+              <article class="case-card">
+                <span>Functional simulation</span>
+                <h3>Weight-dependent rate encoding</h3>
+                <p>
+              We assigned digital weights to 15 g and 30 g and recorded spike counts and displacements at five starting positions. We adjusted thresholds and leak for each encoding scheme.
+            </p>
+              </article>
+              <article class="case-card">
+                <span>Next integration step</span>
+                <h3>Closing the position loop</h3>
+                <p>
+              Convert directional spikes into motor commands and feed the new ball position back into the controller. Testing the 1 cm target requires measuring position after actuation.
+            </p>
+              </article>
+            </div>
+
+          </section>
+
+          <section class="doc-section searchable-section" id="work" data-search-title="My role">
+            <h2>My role</h2>
+            <p>
+              As team lead, I translated physical constraints into circuit interfaces, studied SNN and LIF architectures, integrated the modules, interpreted simulation results, and prepared our presentation.
+            </p>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Requirements</span>
+                <h3>Physical constraints and circuit I/O</h3>
+                <p>
+                  Specify neural inputs and outputs from board size, target area, position, and mass.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>Background research</span>
+                <h3>LIF and spike encoding</h3>
+                <p>
+                  Determine how one-hot position and spike rate affect LIF control.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>RTL integration</span>
+                <h3>Input, neuron, and output interfaces</h3>
+                <p>
+                  Use consistent signal definitions across modules and simulations.
+                </p>
+              </article>
+              <article class="case-card">
+                <span>Analysis</span>
+                <h3>Direction vs. response magnitude</h3>
+                <p>
+              I checked whether the circuit selected the right direction and whether the spike count fell short or overshot. This helped us assess inputs and neuron parameters together.
+            </p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="results" data-search-title="Results at a glance">
+            <h2>Results at a glance</h2>
+            <div class="result-band" aria-label="SNN results">
+              <article><strong>99→32→4</strong><span>Network in the presentation</span></article>
+              <article><strong>15g / 30g</strong><span>Weight-dependent test</span></article>
+              <article><strong>LUT 10 · FF 41</strong><span>Reported synthesis</span></article>
+              <article><strong>2.302W</strong><span>Vivado power estimate</span></article>
+            </div>
+            <p>
+              The presentation lists 10 LUTs, 41 flip-flops, no DSPs or BRAM, and 83 I/Os at a reported 99.85% utilization. I/O accounted for 1.968 W of the 2.302 W Vivado estimate. The interface cost stands out against the small logic footprint.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">Fixed vs. weight-dependent input</div>
+              <img
+                src="../../../assets/ai-semi-weight-experiment-results.png"
+                alt="Five initial positions tested at 15 g and 30 g"
+              />
+              <figcaption>
+                The slide shows how rate coding changes spike counts and displacement at each starting position.
+              </figcaption>
+            </figure>
+            <p>
+              We tested five positions for each weight. Some runs reached the center. Heavier-ball cases sometimes overshot or left a residual error on one axis. Direction and magnitude therefore need separate checks. Further work includes position feedback, spike-to-motor conversion, and tuning thresholds, leak, and weights.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="read-next" data-search-title="Technical articles">
+            <h2>Technical articles</h2>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>AI-01</span>
+                <h3><a href="ai-semi-01-problem-and-design.html">Problem and encoding</a></h3>
+                <p>Board coordinates, one-hot position, and weight-dependent rate coding.</p>
+              </article>
+              <article class="case-card">
+                <span>AI-02</span>
+                <h3><a href="ai-semi-02-snn-control-rtl.html">SNN controller</a></h3>
+                <p>LIF updates, the execution FSM, and Verilog modules.</p>
+              </article>
+              <article class="case-card">
+                <span>AI-03</span>
+                <h3><a href="ai-semi-03-verification-results.html">Experiments and results</a></h3>
+                <p>Response by encoding scheme, synthesis, and power.</p>
+              </article>
+            </div>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AI circuit design articles">
+            <span class="chapter-switcher-label">An SNN controller for BallControl</span>
+            <div>
+              <a class="current" href="ai-semi-00-overview.html">Overview</a>
+              <a href="ai-semi-01-problem-and-design.html">1. Problem and encoding</a>
+              <a href="ai-semi-02-snn-control-rtl.html">2. SNN controller</a>
+              <a href="ai-semi-03-verification-results.html">3. Experiments and results</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next SNN competition articles">
+            <a class="pager-link pager-prev" href="../../index.html#competition-case-studies">All competition projects</a>
+            <a class="pager-link pager-next" href="ai-semi-01-problem-and-design.html">Next: Inputs and outputs</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

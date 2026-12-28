@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The Advanced High-performance Bus overlaps one transfer’s data phase with the next address phase." />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>AHB pipelining — SoC and FPGA notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/soc/05-ahb-bus.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/soc/05-ahb-bus.html" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/soc/05-ahb-bus.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>SoC and FPGA study notes</span>
+            <div class="kicker-actions"><span class="draft-label">Soongsil undergraduate research internship</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#hardware-notes">Back to SoC and FPGA notes</a>
+          <nav class="chapter-switcher" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a class="current" href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <h1>2. AHB Pipelined Bus</h1>
+          <p class="lead">
+            The Advanced High-performance Bus overlaps one transfer’s data phase with the next address phase. These notes follow the pipeline through address latches and synchronous SRAM wait states.
+          </p>
+          <div class="scope-note">
+            <strong>Key questions</strong>
+            <span>How does AHB differ from APB? Why HREADY? How does RTL separate phases, and why does this SRAM read need one wait state?</span>
+          </div>
+
+          <section class="doc-section searchable-section" id="ahb-definition" data-search-title="2.1 What is AHB?">
+            <h3>2.1 What is AHB?</h3>
+            <p>
+              AHB moves data among RAM, memory-mapped buffers, and hardware IP. A master supplies the request, a decoder selects the target by address, and the response travels back to the master.
+            </p>
+            <p>
+              APB performs setup and access in sequence. AHB can start the next address phase while completing the current data phase. That overlap creates the pipeline.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">SoC bus topology</div>
+              <img src="../../../assets/soongsil-pdf-ahb-soc-topology.png" alt="SoC bus topology" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Notes on choosing AHB or AXI</div>
+              <img src="../../../assets/soongsil-lecture-ahb-vs-axi.jpg" alt="Notes on AHB and AXI" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="signals" data-search-title="2.2 Signals">
+            <h3>2.2 Signals</h3>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead>
+                  <tr><th>Signal</th><th>Direction</th><th>Meaning</th><th>Lab RTL behavior</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>HADDR</td><td>master → slave</td><td>Target address</td><td>Latch during the address phase for later use.</td></tr>
+                  <tr><td>HTRANS</td><td>master → slave</td><td>Transfer type. NONSEQ and SEQ indicate valid transfers.</td><td>Lab 5 accepts 2'b10 or 2'b11.</td></tr>
+                  <tr><td>HWRITE</td><td>master → slave</td><td>1 for write, 0 for read</td><td>Latched HWRITE controls read vs. write enable.</td></tr>
+                  <tr><td>HSEL</td><td>decoder → slave</td><td>Peripheral select</td><td>An unselected peripheral ignores the address.</td></tr>
+                  <tr><td>HWDATA</td><td>master → slave</td><td>write data</td><td>Written to a register or SRAM in the data phase.</td></tr>
+                  <tr><td>HRDATA</td><td>slave → master</td><td>read data</td><td>Returns register C or SRAM data.</td></tr>
+                  <tr><td>HREADY</td><td>slave/interconnect → master</td><td>Current transfer complete, pipeline may advance</td><td>Lab 6 inserts one wait cycle on synchronous reads.</td></tr>
+                  <tr><td>HRESP</td><td>slave → master</td><td>transfer response</td><td>The lab returns OKAY (2'b00).</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="phase" data-search-title="AHB phase">
+            <h3>2.3 Address and data phases</h3>
+            <p>
+              HADDR, HTRANS, HWRITE, and HSEL describe the address phase. HWDATA or HRDATA belongs to the earlier accepted address. Pairing HADDR and HWDATA from the same cycle can therefore associate unrelated transfers.
+            </p>
+            <ol class="sequence-list">
+              <li><strong>Address phase:</strong> The master drives HADDR, HTRANS, and HWRITE. The decoder asserts HSEL.</li>
+              <li><strong>Latch:</strong> When HREADYin is high the peripheral latches address and control.</li>
+              <li><strong>Data phase:</strong> The latched values govern writes on HWDATA or reads on HRDATA.</li>
+              <li><strong>Wait-state:</strong> A peripheral that needs more time holds HREADY low.</li>
+            </ol>
+          </section>
+
+          <section class="doc-section searchable-section" id="lab5" data-search-title="Lab5 AHB RTL">
+            <h3>2.4 Lab5 RTL: AHB register block</h3>
+            <p>
+              Lab 5 repeats the A+B example on AHB. A, B, and C map to 0x7000_0000, 0x7000_0004, and 0x7000_0008. We latch address-phase information in <code>rHSEL</code>, <code>rHTRANS</code>, <code>rHWRITE</code>, <code>rHADDR</code> and use it to access the registers during the data phase.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab5 AHB register block</div>
+              <img src="../../../assets/soongsil-pdf-ahb-lab5-block.png" alt="Lab5 AHB register block" />
+            </figure>
+            <div class="rtl-card">
+              <span>Lab5_AhbIfBlk.v: latching and decoding</span>
+              <pre><code>always @(posedge iClk) begin
+  if (!iRsn) begin
+    rHSEL   <= 1'b0;
+    rHTRANS <= 2'b00;
+    rHWRITE <= 1'b0;
+    rHADDR  <= 32'h0;
+  end else if (iHREADYin == 1'b1) begin
+  rHSEL   <= iHSEL;
+  rHTRANS <= iHTRANS;
+  rHWRITE <= iHWRITE;
+  rHADDR  <= iHADDR;
+  end
+end
+
+assign wWrEnInA = rHSEL & valid_transfer &  rHWRITE
+                & (rHADDR == 32'h7000_0000) & iHREADYin;
+assign wWrEnInB = rHSEL & valid_transfer &  rHWRITE
+                & (rHADDR == 32'h7000_0004) & iHREADYin;
+assign wRdSelOutC = rHSEL & valid_transfer & ~rHWRITE
+                  & (rHADDR == 32'h7000_0008) & iHREADYin;</code></pre>
+            </div>
+            <p>
+              Lab 5 has no waits, so <code>oHREADY</code> stays high and <code>oHRESP</code> returns OKAY. The important addition is the phase latch.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab5 AHB timing</div>
+              <img src="../../../assets/soongsil-pdf-ahb-lab5-timing.png" alt="Lab5 AHB timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="lab6" data-search-title="Lab6 AHB SRAM RTL">
+            <h3>2.5 Lab6 RTL: AHB to SP-SRAM</h3>
+            <p>
+              Lab 6 connects four 32-bit single-port SRAM words at 0x7000_4000, 0x7000_4004, 0x7000_4008, and 0x7000_400C. The decoder checks <code>HADDR[31:4] == 28'h7000400</code> and uses <code>HADDR[3:2]</code> as the SRAM index.
+            </p>
+            <p>
+              Writes complete in the data phase without waiting. The synchronous SRAM returns read data one clock after the address, so we drive HREADY low for one cycle before returning data.
+            </p>
+            <div class="rtl-card">
+              <span>Lab6_AhbIfBlk.v: inserting a read wait state</span>
+              <pre><code>assign wWrValid = iHSEL & iHTRANS[1] &  iHWRITE
+                & (iHADDR[31:4] == 28'h7000400);
+assign wRdValid = iHSEL & iHTRANS[1] & ~iHWRITE
+                & (iHADDR[31:4] == 28'h7000400);
+
+assign wWrEn  = rWrValid &  iHREADYin;  // Zero-wait write
+assign wRdEn  = rRdValid & ~iHREADYin;  // Enable SRAM read in the wait cycle
+
+always @(posedge iClk) begin
+  if (!iRsn)              rHREADY <= 1'b1;
+  else if (wRdValid && iHREADYin) rHREADY <= 1'b0; // Insert one wait state
+  else                    rHREADY <= 1'b1;
+end</code></pre>
+            </div>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">SP-SRAM read/write timing</div>
+              <img src="../../../assets/soongsil-pdf-ahb-lab6-sram-local-timing.png" alt="SP-SRAM read/write timing" />
+            </figure>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">AHB-to-SRAM conversion timing</div>
+              <img src="../../../assets/soongsil-pdf-ahb-lab6-bus-conversion-timing.png" alt="AHB-to-SRAM conversion timing" />
+            </figure>
+          </section>
+
+          <section class="doc-section searchable-section" id="waveforms" data-search-title="2.6 Waveform checks">
+            <h3>2.6 Waveform checks</h3>
+            <p>
+              I matched HADDR/HWRITE with the following HWDATA/HRDATA, checked that low HREADY held the pipeline, and verified the read value after one wait cycle.
+            </p>
+            <figure class="doc-figure wide-figure">
+              <div class="figure-label">Lab5 - AHB register access waveform</div>
+              <img src="../../../assets/soongsil-lab5-ahb-waveform.png" alt="Lab 5 AHB waveform" />
+              <figcaption>Address and direction captured first, then applied to register reads and writes.</figcaption>
+            </figure>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="Bus articles">
+            <span class="chapter-switcher-label">Bus articles</span>
+            <div>
+              <a href="04-apb-bus.html">1. APB</a>
+              <a class="current" href="05-ahb-bus.html">2. AHB</a>
+              <a href="06-axi-bus.html">3. AXI</a>
+              <a href="07-axi-to-apb-bridge.html">4. AXI-to-APB Bridge</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next bus articles">
+            <a class="pager-link pager-prev" href="04-apb-bus.html">Previous: APB</a>
+            <a class="pager-link pager-next" href="06-axi-bus.html">Next: AXI</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>SoC and FPGA study notes</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

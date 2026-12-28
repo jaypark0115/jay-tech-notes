@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="We joined the layers using DDR as shared workspace."
+    />
+    <title>AIX 2026 2: Full-graph FPGA architecture</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260729-competition-redesign" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/competitions/aix-02-fpga-architecture.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/competitions/aix-02-fpga-architecture.html" />
+  </head>
+  <body class="competition-page">
+    <div class="site-shell">
+      <main class="content-wrap" id="top">
+        <article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/competitions/aix-02-fpga-architecture.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+          <div class="document-kicker">
+            <span>AIX 2026 Deep Learning Hardware Design Competition · Team Gyeongiwonji</span>
+            <div class="kicker-actions"><span class="draft-label">2 / 3</span></div>
+          </div>
+          <a class="home-link" href="../../index.html#competition-case-studies">Back to competition projects</a>
+          <nav class="chapter-switcher" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a class="current" href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <h1>2. Full-graph YOLOv2 architecture</h1>
+          <p class="lead">
+              We joined the layers using DDR as shared workspace. Each of 22 descriptors specifies an operation, dimensions, and addresses. This article follows weight delivery, feature reuse, the 144-lane packed MAC array, requantization, and writeback.
+            </p>
+
+          <section class="case-summary" aria-labelledby="aix2-summary-title">
+            <div>
+              <h2 id="aix2-summary-title">Final implementation</h2>
+              <p>
+                The Nexys 4 DDR’s Artix-7 runs at 100 MHz. JTAG-to-AXI connects the test scripts to DDR. The FPGA contains a descriptor ROM, scheduler, dispatcher, MAC array, weight cache, feature and accumulator buffers, requantization, and writeback. After preloading inputs and weights the host manages start and done. RTL schedules all layers through CONV14 and CONV20.
+              </p>
+            </div>
+            <dl class="case-facts">
+              <div><dt>Device</dt><dd>xc7a100tcsg324-1 · Artix-7</dd></div>
+              <div><dt>DDR</dt><dd>DDR2 DQ 16-bit · MIG AXI UI 64-bit</dd></div>
+              <div><dt>Host</dt><dd>JTAG-to-AXI 32-bit</dd></div>
+              <div><dt>Outputs</dt><dd>8×8×195 + 16×16×195</dd></div>
+            </dl>
+          </section>
+
+          <section class="doc-section searchable-section" id="graph-operators" data-search-title="Operations in the graph">
+            <h2>Operations in the graph</h2>
+            <p>
+              Convolution scans a kernel across inputs to extract features. Pooling reduces spatial size and aggregates neighborhoods. Route concatenates saved and current features along the channel axis. Upsample repeats values to double both dimensions. Two heads predict coordinates, objectness, and scores for 60 classes.
+            </p>
+            <p>
+              Each operation stresses memory differently. Convolution reuses windows and coefficients, so caching matters. Pooling and upsampling involve little multiplication but move large tensors. Route requires earlier maps to survive until reuse. This is why descriptors and workspace allocation cover the whole graph.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="host-fpga" data-search-title="Division of work">
+            <h2>Division of work</h2>
+            <p>
+              The host programs the FPGA, preprocesses images, loads weights and inputs, starts execution, and polls for completion. The scheduler runs the 22 stages and writes two heads to DDR. The host then decodes boxes, computes class scores, and runs NMS.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">Host, DDR, and FPGA</div>
+              <img
+                src="../../../assets/aix-host-fpga-block-crop.png"
+                alt="Host, JTAG-to-AXI, DDR, scheduler, compute, and two heads"
+              />
+              <figcaption>
+                The host programs, loads, and reads back data. The scheduler and dispatcher execute the graph. The two tensors in DDR mark the handoff to host postprocessing.
+              </figcaption>
+            </figure>
+            <div class="case-flow" style="--flow-count: 5" aria-label="Host and FPGA responsibilities">
+              <div class="case-flow-step">
+                <span>Host</span>
+                <strong>Program · preprocess</strong>
+                <small>Prepare input and weights</small>
+              </div>
+              <div class="case-flow-step">
+                <span>DDR</span>
+                <strong>Input · weight · workspace</strong>
+                <small>32-bit HWC packing</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Scheduler</span>
+                <strong>22 descriptor</strong>
+                <small>Select addresses, shapes, and modes</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Compute</span>
+                <strong>Conv · Pool · Route · Upsample</strong>
+                <small>INT8, INT32, and requantization</small>
+              </div>
+              <div class="case-flow-step">
+                <span>Host</span>
+                <strong>Two-head detector</strong>
+                <small>Readback · NMS · mAP</small>
+              </div>
+            </div>
+            <p>
+              JTAG-to-AXI also lets the host inspect individual layer outputs at known addresses and compare them with software. We recorded total validation time separately from the internal cycle count.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="frame-walkthrough" data-search-title="From one frame to two heads">
+            <h2>From one frame to two heads</h2>
+            <p>
+              Load the bitstream, quantized weights, and 256 × 256 × 3 input at their assigned addresses. Writing the start bit launches descriptor 0. The scheduler checks writeback and completion before advancing to the next operation.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Stage</th><th>Reads</th><th>Operation</th><th>Result</th></tr></thead>
+                <tbody>
+                  <tr><td>Descriptor 0–9</td><td>Input or previous OFM, 3 × 3 weights</td><td>Alternate convolution and 2 × 2 pooling</td><td>8×8×256 backbone feature</td></tr>
+                  <tr><td>Descriptor 10–13</td><td>Deep features and weights</td><td>Conv·stride-1 Pool·1×1/3×3 Conv</td><td>8×8×512 feature</td></tr>
+                  <tr><td>Descriptor 14–15</td><td>8×8×512</td><td>First 1 × 1 detection convolution</td><td>Preserve 8 × 8 × 195 CONV14</td></tr>
+                  <tr><td>Descriptor 16–19</td><td>Branch and earlier skip features</td><td>Copy·1×1 Conv·Upsample·Route</td><td>16×16×384 fusion feature</td></tr>
+                  <tr><td>Descriptor 20–21</td><td>16×16×384</td><td>Second 1 × 1 detection convolution</td><td>Preserve 16 × 16 × 195 CONV20</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The first head uses deep, low-resolution features. The second combines upsampled features with a higher-resolution skip connection. Keeping both tensors lets us evaluate detections at both scales.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="ddr" data-search-title="DDR workspace">
+            <h2>DDR workspace and detection heads</h2>
+            <p>
+              The workspace reuses address ranges but reserves skip features and both outputs. Each 32-bit word holds four 8-bit channels from one pixel in HWC order. If host byte order differs from RTL lane order, correct values reach the wrong channels.
+            </p>
+            <figure class="doc-figure">
+              <div class="figure-label">DDR allocation for both heads</div>
+              <img
+                src="../../../assets/aix-ddr-two-head-layout-crop.png"
+                alt="HWC word packing and DDR regions"
+              />
+              <figcaption>
+                The host reads the 8 × 8 CONV14 and 16 × 16 CONV20 outputs from distinct regions for a single evaluation.
+              </figcaption>
+            </figure>
+            <div class="case-grid">
+              <article class="case-card">
+                <span>Route</span>
+                <h3>Route</h3>
+                <p>A descriptor retains the branch output address for later concatenation, giving the second head both deep and high-resolution features.</p>
+              </article>
+              <article class="case-card">
+                <span>Upsample</span>
+                <h3>Upsample</h3>
+                <p>Nearest-neighbor replication expands the 8 × 8 map to 16 × 16 before Route joins it with earlier features.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="descriptors" data-search-title="22 layer descriptors">
+            <h2>22 layer descriptors</h2>
+            <p>
+              ROM records the operation, input and output shapes, DDR addresses, kernel, stride, activation, and requantization. This fixed control table takes the place of a software call sequence and lets the scheduler reuse compute blocks.
+            </p>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Range</th><th>Descriptor</th><th>Processing</th><th>Stage output</th></tr></thead>
+                <tbody>
+                  <tr><td>Early backbone</td><td>0–9</td><td>Five convolutions and five 2 × 2 pools</td><td>8×8×256</td></tr>
+                  <tr><td>Late backbone</td><td>10–13</td><td>3×3 Conv · stride-1 Pool · 1×1/3×3 Conv</td><td>8×8×512</td></tr>
+                  <tr><td>Head 1</td><td>14–15</td><td>1 × 1 convolution and detection output</td><td>8×8×195</td></tr>
+                  <tr><td>Feature fusion</td><td>16–19</td><td>Route · 1×1 Conv · 2× Upsample · Route</td><td>16×16×384</td></tr>
+                  <tr><td>Head 2</td><td>20–21</td><td>1 × 1 convolution and detection output</td><td>16×16×195</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="code-links" aria-label="Descriptor RTL">
+              <a href="../../../code/competitions/aix/fastv2_network_desc_rom.v">fastv2_network_desc_rom.v</a>
+            </div>
+            <p>
+              Descriptors 0–13 extract features and reduce resolution. Entries 14 and 15 compute and save the 8 × 8 × 195 head. Entry 16 copies the branch feature. The 1 × 1 convolution, upsampling, and Route at 17–19 produce 16 × 16 × 384. Entries 20 and 21 compute and store the 16 × 16 × 195 head.
+            </p>
+          </section>
+
+          <section class="doc-section searchable-section" id="mac" data-search-title="144-lane MAC">
+            <h2>144-lane packed MAC</h2>
+            <p>
+              The lane count follows from a 3 × 3 kernel over 16 channels:
+              <code>3×3×16</code>. Each packed pair shares one weight across two spatial positions. A 1 × 1 convolution activates only the necessary lane groups.
+            </p>
+            <p>
+              A MAC adds a weighted activation to a running sum. Each 3 × 3 × 16 tile needs 144 products per output position. Packing adjacent activations into DSP inputs computes two dot products in parallel with shared weights. The reduction tree forms 23-bit partial sums and the 32-bit accumulator combines channel tiles.
+            </p>
+            <div class="result-band" aria-label="Packed MAC array">
+              <article><strong>144</strong><span>Packed MAC lanes</span></article>
+              <article><strong>3×3×16</strong><span>Products per channel tile</span></article>
+              <article><strong>2×144</strong><span>Scalar products per accepted cycle</span></article>
+              <article><strong>205 / 240</strong><span>Total DSPs in the design</span></article>
+            </div>
+
+            <div class="code-links" aria-label="MAC RTL">
+              <a href="../../../code/competitions/aix/fastv2_mac_array_packed_pair.v">fastv2_mac_array_packed_pair.v</a>
+            </div>
+          </section>
+
+          <section class="doc-section searchable-section" id="bottlenecks" data-search-title="Datapath bottlenecks">
+            <h2>Datapath bottlenecks</h2>
+            <div class="signal-table-wrap">
+              <table class="signal-table">
+                <thead><tr><th>Location</th><th>Symptom</th><th>Design change</th></tr></thead>
+                <tbody>
+                  <tr><td>Early feature maps</td><td>Repeated DDR reads of the same input</td><td>Line/window reuse</td></tr>
+                  <tr><td>Weight supply</td><td>MAC stalls on DDR latency</td><td>Banked cache and prefetch</td></tr>
+                  <tr><td>Route/Upsample</td><td>Light arithmetic but heavy traffic</td><td>Dedicated copy path and bursts</td></tr>
+                  <tr><td>Writeback</td><td>AXI backpressure stalls computation</td><td>Adjust valid/ready and burst boundaries</td></tr>
+                  <tr><td>Requantization</td><td>Multiplier path limits timing</td><td>Partial products and pipeline registers</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              The MAC needs ready windows and weights. A full FIFO or stalled AXI write can block the next operation. Early layers move large maps, whereas later layers need more channel accumulation and weight bandwidth. We tuned line reuse, prefetch, bursts, and pipeline stages together.
+            </p>
+            <p>
+              The critical route ran from the weight-cache write-data register to a BRAM input. Placement and fanout mattered alongside logic depth. The design achieved +0.111 ns WNS at 100 MHz. We verified both outputs and evaluated all 229 images on that bitstream.
+            </p>
+            <div class="code-links" aria-label="Public Verilog files">
+              <a href="../../../code/competitions/aix/fastv2_network_desc_rom.v">Descriptor ROM</a>
+              <a href="../../../code/competitions/aix/fastv2_mac_array_packed_pair.v">Packed MAC</a>
+              <a href="../../../code/competitions/aix/fastv2_postproc_requant_pipe.v">Requantization</a>
+            </div>
+          </section>
+
+          <nav class="chapter-switcher chapter-switcher-bottom" aria-label="AIX articles">
+            <span class="chapter-switcher-label">A full-graph YOLOv2 FPGA accelerator</span>
+            <div>
+              <a href="aix-00-overview.html">Overview</a>
+              <a href="aix-01-quantization.html">1. Integer quantization</a>
+              <a class="current" href="aix-02-fpga-architecture.html">2. FPGA architecture</a>
+              <a href="aix-03-board-verification.html">3. Board validation</a>
+            </div>
+          </nav>
+
+          <nav class="article-pager" aria-label="Previous and next AIX articles">
+            <a class="pager-link pager-prev" href="aix-01-quantization.html">Previous: Integer quantization</a>
+            <a class="pager-link pager-next" href="aix-03-board-verification.html">Next: Board validation</a>
+          </nav>
+
+          <footer class="page-footer">
+            <span>Competition projects</span>
+            <a href="#top">Back to top</a>
+          </footer>
+        </article>
+      </main>
+    </div>
+  </body>
+</html>

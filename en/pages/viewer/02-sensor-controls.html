@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="I compared the sensor datasheet with Viewer and implemented register-level features missing from the interface." />
+    <title>Extending sensor controls — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="../../../assets/viewer/viewer.css?v=20261103-doc-previews" />
+    <script src="../../../script.js" defer></script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/viewer/02-sensor-controls.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/viewer/02-sensor-controls.html" />
+  </head>
+  <body class="troubleshooting-page viewer-doc-page">
+    <div class="site-shell"><main class="content-wrap" id="top"><article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/viewer/02-sensor-controls.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+      <div class="document-kicker"><span>NRV Viewer development</span><div class="kicker-actions"><span class="draft-label">Viewer · 02</span></div></div>
+      <a class="home-link" href="../../index.html#nrv-viewer">Back to NRV Viewer development</a>
+      <nav class="chapter-switcher" aria-label="Viewer development articles"><span class="chapter-switcher-label">Viewer articles</span><div>
+        <a href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+        <a class="current" aria-current="page" href="02-sensor-controls.html">2. Extending sensor controls</a>
+        <a href="03-documentation-and-website.html">3. Documentation and product website</a>
+      </div></nav>
+      <h1>Extending sensor controls</h1>
+      <p class="lead">I compared the sensor datasheet with Viewer and implemented register-level features missing from the interface. This article follows sensor flips, event polarity, regions of interest, and external timing from hardware behavior to user controls.</p>
+
+      <section class="doc-section searchable-section" id="feature-review" data-search-title="1. Reviewing sensor features">
+        <h3>1. Reviewing sensor features</h3>
+        <p>Viewer could connect and display images, but several sensor settings were inaccessible during setup. I traced each function’s effect on output and readout order and compared it with existing controls.</p>
+        <p>I added orientation, polarity, output region, and external signal controls. Users choose a capture condition rather than enter addresses. Viewer reads back the current settings and enables controls according to the model and capture state.</p>
+        <p>For each feature I checked the datasheet, existing setfiles and SDK values, then connected the control and readback. Some features share register bits with others or span several registers.</p>
+        <p>I implemented both directions: translating a selection into device settings and reflecting actual device values in the UI. A requested state can differ from the state applied.</p>
+        <div class="viewer-table"><table>
+          <caption>New controls by purpose</caption>
+          <thead><tr><th scope="col">Requirement</th><th scope="col">Viewer control</th><th scope="col">What changes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mount orientation</th><td>Sensor flip</td><td>Coordinate directions in sensor output</td></tr>
+            <tr><th scope="row">Brightness transitions</th><td>Event output</td><td>ON/OFF selection or conversion</td></tr>
+            <tr><th scope="row">Region of interest</th><td>Sensor region (ROI)</td><td>Scan and event output regions</td></tr>
+            <tr><th scope="row">Acquisition start</th><td>External trigger</td><td>Input edge, single frame, continuous or finite sequence</td></tr>
+            <tr><th scope="row">External devices</th><td>Output signals · Clock source</td><td>Timing output and reference clock</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="doc-section searchable-section" id="sensor-output" data-search-title="2. Display changes vs. sensor controls">
+        <h3>2. Display changes vs. sensor controls</h3>
+        <p>A display flip changes only the view. Sensor flip changes outgoing coordinates and therefore affects display and recordings. I placed Horizontal and Vertical under sensor settings and documented where each applies.</p>
+        <p>Event output can pass both polarities, select one, or convert all events to ON. Filtering out OFF events differs from reassigning them to ON. Each UI option maps to the actual register readback.</p>
+        <p>For a shared register, I use read-modify-write to update only the selected bits. The core operation is:</p>
+        <pre class="viewer-code"><code>// Change only the bits selected by the mask.
+const uint32_t target = (before &amp; ~mask) | value;</code></pre>
+        <p><code>before &amp; ~mask</code> clears the target bits. I merge in the new value, write it, then read back for verification. Using the live register rather than cached UI state preserves unrelated settings such as packet format.</p>
+        <p>On failure, I read the current value again and restore only the affected bits. For example, rolling back a horizontal flip leaves polarity and packet settings unchanged.</p>
+        <p>To reflect readback in Qt controls I used <a href="https://doc.qt.io/qt-6/qsignalblocker.html" target="_blank" rel="noopener noreferrer"><code>QSignalBlocker</code></a>. Updating a widget with <code>setChecked()</code> or <code>setCurrentIndex()</code> can emit a change signal. Blocking signals during refresh prevents a display update from writing back to the device.</p>
+        <p>This is a practical use of RAII. Signal blocking lasts for the lifetime of the object and the previous state returns even on an early exit. UI event routing matters because it can trigger hardware writes.</p>
+      </section>
+
+      <section class="doc-section searchable-section" id="sensor-region" data-search-title="3. ROI and sensor scanning">
+        <h3>3. ROI and sensor scanning</h3>
+        <p>I added a movable, resizable ROI rectangle and entry fields for the two corners in native 960 × 720 coordinates. Buttons restore the SD region or full frame.</p>
+        <figure class="doc-figure figure-control"><a href="../../../assets/viewer/sensor-region-controls.png"><img src="../../../assets/viewer/sensor-region-controls.png" width="662" height="811" alt="ROI rectangle, corner coordinates, SD, and Full sensor" loading="lazy" /></a><figcaption>The Sensor region controls I added. Dragging and numeric entry set the same region.</figcaption></figure>
+        <p>Crop selects which scanned coordinates leave the sensor. APS blocking skips unnecessary scan regions. Reducing event output and reducing sensor readout work are different operations.</p>
+        <p>Crop has pixel resolution, while APS selects blocks of 40 pixels on each axis. I choose the smallest covering scan region and crop the margins. Moving the right endpoint from 799 to 800 adds one output column but requires another 40-column scan block.</p>
+        <p>Equal-sized ROIs can therefore use different numbers of blocks. Moving an aligned rectangle by one pixel may cross a boundary. I exposed the underlying scan extent as well as the selected rectangle.</p>
+        <p>I read the previous region, write the register sequence, verify each result, then refresh the UI. If writing or verification fails, I restore the old region so partially updated coordinates do not persist. I illustrated the two regions in Sensor Region.</p>
+        <p>A separate conversion layer checks coordinates and computes Crop and APS fields. The controller checks standby, saves previous values, writes, and verifies. This allows offline boundary tests while keeping communication errors in the device layer.</p>
+        <p>The update is transaction-like, but hardware writes occur sequentially. I verify actual standby first to prevent capture of an intermediate state. The UI reflects readback after recovery and reports failed recovery. ROI writes leave clocks and unrelated timing fields intact.</p>
+        <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/software/sensor-features/sensor-region/" target="_blank" rel="noopener noreferrer">
+          <img src="../../../assets/viewer/sensor-region-preview.png" width="1440" height="900" alt="Scan and output regions in Sensor Region" loading="lazy" />
+          <span class="resource-preview-copy"><strong>Sensor Region <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Dragging or typing a region, and how the scan and output areas differ.</span></span>
+        </a>
+      </section>
+
+      <section class="doc-section searchable-section" id="trigger" data-search-title="4. External signals and capture timing">
+        <h3>4. External signals and capture timing</h3>
+        <p>I added rising, falling, and both-edge trigger options. Each trigger can capture a frame, request a fixed count, or start continuous acquisition.</p>
+        <figure class="doc-figure"><a href="../../../assets/viewer/trigger-modes.svg"><img src="../../../assets/viewer/trigger-modes.svg" width="1000" height="550" alt="Single frame, finite four-frame burst, and continuous capture" loading="lazy" /></a><figcaption>Trigger diagram from my documentation. The four frames in Burst single illustrate an example count.</figcaption></figure>
+        <p>Single produces one frame per selected edge. Burst single captures a programmed count and returns to waiting. Burst starts continuous acquisition on the first trigger. The mode defines what each edge means.</p>
+        <p>In trigger mode a quiet USB stream can be normal. The receiver distinguishes waiting from communication failure and keeps request buffers valid for the next pulse.</p>
+        <p>The sequence is select trigger mode, start capture, start recording, then supply pulses. We initialize counters at acquisition start, not again at file creation or the first packet. This keeps timing and ordering consistent throughout a session.</p>
+        <p>Global Reset updates the brightness reference across pixels simultaneously. Global Hold latches their event states for sequential readout. The external trigger starts acquisition, while these controls align internal reference and sampling times. I mapped each mode to its required combination.</p>
+        <p>For DELTA 10 I also added selectable Global hold, Global reset, Frame start, and Frame end outputs with configurable pulse width. Input triggers, output pulses, and an external reference clock have distinct controls. I documented wiring in Camera Interfaces and procedures in External Signals.</p>
+        <p>The order of input and output settings should not matter. Switching to Single after selecting a timing output must match the reverse sequence. An edge-only edit touches only edge fields, preserving output and metadata.</p>
+        <p>Timestamp measures intervals. Frame index records order. With irregular triggers, the difference between indices cannot be interpreted directly as elapsed time. I explained this in the metadata settings.</p>
+        <div class="resource-preview-grid">
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/camera-interfaces/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/camera-interfaces-preview.png" width="1440" height="900" alt="Camera Interfaces pinouts" loading="lazy" />
+            <span class="resource-preview-copy"><strong>Camera Interfaces <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Connectors, signal directions, pin assignments, and cables.</span></span>
+          </a>
+          <a class="resource-preview" href="https://nrvcorp.github.io/docs/software/external-signals/" target="_blank" rel="noopener noreferrer">
+            <img src="../../../assets/viewer/external-signals-preview.png" width="1440" height="900" alt="External Signals setup" loading="lazy" />
+            <span class="resource-preview-copy"><strong>External Signals <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">External trigger, timing output, and clock setup.</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="doc-section searchable-section" id="frame-timing" data-search-title="5. Frame rate and sensor timing">
+        <h3>5. Frame rate and sensor timing</h3>
+        <p>Changing fps alters the scan cycle, not the screen refresh timer. The period includes readout, intercolumn delays, and interframe gaps. I convert the requested rate to settings for the model, clock, and number of scanned columns.</p>
+        <p><code>FrameRateController</code> reads the active clock and timing, derives supported values from tables or formulas, applies them, and checks readback. Selecting a smaller ROI and enabling faster timing for it are separate operations.</p>
+        <p>An internal-clock calculation cannot simply be reused for an external clock. I enable controls only for supported clocks and distinguish requested from received fps. Timing changes pause an active sensor briefly and restore its prior state. An idle sensor stays idle.</p>
+        <p>Scan area and timing set readout frequency. Motion and sensitivity determine how many events result. Choosing a high-speed setting requires checking the combined load on USB and disk.</p>
+      </section>
+
+      <section class="doc-section searchable-section" id="presets" data-search-title="6. Reusing capture settings">
+        <h3>6. Reusing capture settings</h3>
+        <p>Reproducing a capture from individual registers is awkward when sensitivity, region, and timing change together. I connected import and export to setfile application and packaged frequent high-speed settings as presets.</p>
+        <p>Export reads the device rather than the UI. I combine the base setfile, model, and control values, repeat reads to detect changes, and check that the base PLL matches the active clock. Identical timing fields can produce different rates under different clocks.</p>
+        <p>A setfile is an initialization sequence. An address may be written several times. I preserve ordering and unmanaged entries and update the final effective values only. Import checks the connected model and verifies results against the sensor.</p>
+        <p>I save the file with <a href="https://doc.qt.io/qt-6/qsavefile.html" target="_blank" rel="noopener noreferrer"><code>QSaveFile</code></a>. The program writes to a temporary file and replaces the destination only if <code>commit()</code> succeeds. This prevents a partial preset from being mistaken for a complete configuration.</p>
+        <p>Read resolution and fps together. DELTA 10 presets include 960 × 720 at 2,200 fps, 352 × 288 at 10,000 fps, and 40 × 40 at 90,000 fps. Smaller windows demand more precise framing.</p>
+        <p>A preset trades coverage for time resolution. High-Speed Preset Downloads provides the files and instructions.</p>
+        <a class="resource-preview resource-preview-wide" href="https://nrvcorp.github.io/docs/software/high-speed-presets/" target="_blank" rel="noopener noreferrer">
+          <img src="../../../assets/viewer/high-speed-presets-preview.png" width="1440" height="900" alt="High-speed preset instructions" loading="lazy" />
+          <span class="resource-preview-copy"><strong>High-Speed Preset Downloads <span class="resource-preview-arrow" aria-hidden="true">↗</span></strong><span class="resource-preview-summary">Selecting a capture region and rate and applying the file in Viewer.</span></span>
+        </a>
+      </section>
+
+      <section class="doc-section searchable-section" id="state-and-checks" data-search-title="7. Application and verification">
+        <h3>7. Application and verification</h3>
+        <p>Controls must respect capture, recording, and playback state. I require acquisition and recording to stop before changing event output or ROI. Hardware writes are distinct from playback controls, and only supported options are enabled.</p>
+        <p>A stopped receive thread does not guarantee a stopped sensor. A stop command might fail or a manual operation might restart it. I check the actual standby value and recording status before changing output or ROI.</p>
+        <p>I combined read-before-write, masked updates, verification, and recovery. Automated tests covered coordinate boundaries, setting combinations, and failed reads or writes. Hardware tests compared the requested ROI with the range of received event coordinates.</p>
+        <p>I check that export, reload, and setfile generation preserve values and unmanaged initialization order. Wrong models, invalid ranges, and corrupt files are rejected before application. Separating conversion tests from sensor tests helps distinguish arithmetic problems from device communication.</p>
+        <p>I now read the datasheet by tracing each bit to the processing stage it affects and the settings it shares. The next article explains how I turned those findings into documentation.</p>
+      </section>
+
+      <nav class="chapter-switcher chapter-switcher-bottom" aria-label="More Viewer articles"><span class="chapter-switcher-label">Viewer articles</span><div>
+        <a href="01-camera-viewer-integration.html">1. DELTA camera integration</a>
+        <a class="current" aria-current="page" href="02-sensor-controls.html">2. Extending sensor controls</a>
+        <a href="03-documentation-and-website.html">3. Documentation and product website</a>
+      </div></nav>
+      <nav class="article-pager" aria-label="Previous and next"><a class="pager-link pager-prev" href="01-camera-viewer-integration.html">Previous: Camera integration</a><a class="pager-link pager-next" href="03-documentation-and-website.html">Next: Documentation and website</a></nav>
+      <div class="bottom-author">by jy</div>
+      <footer class="page-footer"><span>Jay Tech Notes · NRV Viewer development</span><a href="#top">Back to top</a></footer>
+    </article></main></div>
+  </body>
+</html>

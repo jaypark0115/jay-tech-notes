@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Select the camera, load its YAML file, wait for Setup complete, enable Start Rectify, then start the live stream to inspect the result." />
+    <title>Setting up Rectify in Viewer — Jay Tech Notes</title>
+    <link rel="stylesheet" href="../../../styles.css?v=20260821-rectify-v2" />
+    <script src="../../../script.js" defer>
+</script>
+  <link rel="stylesheet" href="../../../assets/language.css" />
+    <script src="../../../assets/language.js" defer></script>
+    <link rel="alternate" hreflang="ko" href="../../../pages/rectify/03-viewer-rectification.html" />
+    <link rel="alternate" hreflang="en" href="../../../en/pages/rectify/03-viewer-rectification.html" />
+  </head>
+  <body class="rectify-doc-page">
+<div class="site-shell">
+<main class="content-wrap" id="top">
+<article class="content">
+          <nav class="site-language" aria-label="Language"><a href="../../../pages/rectify/03-viewer-rectification.html" lang="ko" hreflang="ko">한국어</a><span lang="en" aria-current="page">English</span></nav>
+        <div class="document-kicker">
+<span>Rectification guide</span>
+<div class="kicker-actions">
+<span class="draft-label">Operation</span>
+</div>
+</div>
+        <a class="home-link" href="../../index.html#nrv-dvs-rectify">Back to DVS rectification</a>
+<nav class="chapter-switcher" aria-label="Rectification articles">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a href="02-rectification-principles.html">2. How rectification works</a>
+<a class="current" href="03-viewer-rectification.html">3. Using Rectify in Viewer</a>
+</div>
+</nav>
+        <h1>3. Using Rectify in Viewer</h1>
+        <p class="lead">Select the camera, load its YAML file, wait for Setup complete, enable Start Rectify, then start the live stream to inspect the result.</p>
+<aside class="scope-note">
+<strong>In this chapter</strong>
+<p>Camera selection, YAML setup, activation, streaming, and inspection.</p>
+</aside>
+
+        <section class="doc-section searchable-section" id="requirements">
+<h3>3.1 Requirements</h3>
+<ul class="rectify-requirements">
+<li><strong>NRV DVS Viewer</strong> with the Rectify menu
+</li>
+<li>A connected and selected <strong>NRV DVS camera</strong>
+</li>
+<li>The matching calibration file, <strong>calibration.yaml</strong>
+</li>
+</ul>
+</section>
+
+<section class="doc-section searchable-section" id="open">
+<h3>3.2 Select the camera and open Rectify</h3>
+<p>Choose the camera at the top of Viewer and select Rectify. Load the matching mono or stereo calibration file for that installation.</p>
+<figure class="doc-figure workflow-figure">
+<img src="../../../assets/rectify/viewer-rectify-button.png" alt="Device and Rectify controls" />
+<figcaption><strong>1.</strong> Select the camera before opening Rectify.</figcaption>
+</figure>
+</section>
+
+<section class="doc-section searchable-section" id="setup">
+<h3>3.3 Load the calibration YAML</h3>
+<p>Stop live streaming, playback, and recording before running Setup.</p>
+<p><strong>Step 1.</strong> Click Setup and select this camera’s <strong>calibration.yaml</strong>.</p>
+<figure class="doc-figure workflow-figure">
+<img src="../../../assets/rectify/rectify-dialog-unconfigured.png" alt="Before YAML setup" />
+<figcaption><strong>2.</strong> Select calibration.yaml in Setup.</figcaption>
+</figure>
+<p><strong>Step 2.</strong> On successful loading, Viewer shows Setup complete and enables Start Rectify.</p>
+<figure class="doc-figure workflow-figure">
+<img src="../../../assets/rectify/rectify-dialog-ready.png" alt="After YAML setup" />
+<figcaption><strong>3.</strong> Start Rectify is available once setup completes.</figcaption>
+</figure>
+<p>If the message is missing, check the selected camera and file before starting the stream.</p>
+</section>
+
+<section class="doc-section searchable-section" id="start">
+<h3>3.4 Enable Rectify and start streaming</h3>
+<p>After setup, click <strong>Start Rectify</strong>. When the button reads <strong>Stop Rectify</strong>, rectification is active.</p>
+<figure class="doc-figure workflow-figure">
+<img src="../../../assets/rectify/rectify-dialog-enabled.png" alt="Rectify enabled" />
+<figcaption><strong>4.</strong> Start Rectify changes to Stop Rectify when active.</figcaption>
+</figure>
+<p>Start the stream with Viewer’s usual <strong>Apply / Start</strong> button. Preview and recording now use corrected data automatically.</p>
+<p>To disable Rectify, stop the stream and recording first, then select <strong>Stop Rectify</strong>.</p>
+</section>
+
+        <section class="doc-section searchable-section" id="verify">
+<h3>3.5 Check the live result</h3>
+<p>Keep the camera fixed and compare OFF with ON. In the example, lines on a monitor appear curved with Rectify off and straighter with it on.</p>
+<p>For stereo, check that corresponding features move closer to the same row.</p>
+<div class="comparison-figure">
+<div class="figure-grid two-up">
+<figure>
+<img src="../../../assets/rectify/line-before.png" alt="Blinking line with Rectify off" />
+<figcaption>Rectify OFF</figcaption>
+</figure>
+<figure>
+<img src="../../../assets/rectify/line-after.png" alt="Blinking line with Rectify on" />
+<figcaption>Rectify ON</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+        <div class="transition-note" role="note">
+<p>Viewer and the SDK currently rectify events in software. Direct camera output of corrected events is planned.</p>
+</div>
+        <p class="bottom-author">By Jaeyeon Park</p>
+<nav class="chapter-switcher chapter-switcher-bottom" aria-label="Rectification articles">
+<span class="chapter-switcher-label">Rectification articles</span>
+<div>
+<a href="01-why-rectification.html">1. Why rectify DVS images?</a>
+<a href="02-rectification-principles.html">2. How rectification works</a>
+<a class="current" href="03-viewer-rectification.html">3. Using Rectify in Viewer</a>
+</div>
+</nav>
+<nav class="article-pager">
+<a class="pager-link pager-prev" href="02-rectification-principles.html">Previous: 2. How rectification works</a>
+<span class="pager-link pager-disabled" aria-disabled="true">Last article</span>
+</nav>
+<p class="search-empty" role="status" hidden>No section headings match.</p>
+<footer class="page-footer">
+<span>Jay Tech Notes</span>
+<a href="#top">Back to top</a>
+</footer>
+      </article>
+</main>
+    </div>
+  </body>
+</html>
